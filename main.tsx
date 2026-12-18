@@ -82,7 +82,7 @@ function App(){
  const [delivered,drop]=useState(false)
  const reveal=useCallback(()=>{m.unlocked=true;setRevealed(true);drop(true)},[])
  const [ready,show]=useState(false),[requested,enter]=useState(false)
- const [lite,setLite]=useState(matchMedia('(prefers-reduced-motion: reduce)').matches||location.hash==='#lite')
+ const [lite,setLite]=useState(matchMedia('(prefers-reduced-motion: reduce), (hover: none) and (pointer: coarse)').matches||location.hash==='#lite')
  const [i,set]=useState(0),[cover,intro]=useState(true),[panel,open]=useState(''),[selected,select]=useState(2)
  const stage=useRef<HTMLDivElement>(null!),dialog=useRef<HTMLDialogElement>(null!),copy=useRef<HTMLDivElement>(null!),progress=useRef<HTMLDivElement>(null!)
  const event=events.includes(i)
@@ -116,7 +116,7 @@ function App(){
  let dispose:(()=>void)|undefined
  let active=true
  if(!lite)import('./venue').then(({mount})=>{if(active)dispose=mount(stage.current,update,()=>setLite(true))}).catch(()=>setLite(true))
- if(lite)m.wake=()=>{if(!m.paused){if(!m.unlocked)m.goal=Math.min(1,m.goal);m.p=m.goal;update(Math.round(m.p))}}
+ if(lite)m.wake=()=>{if(!m.paused){if(!m.unlocked && m.goal>1){m.goal=1;m.p=1;sync()}m.p=m.goal;update(Math.round(m.p))}}
  function scroll(){
  if(m.paused||Math.abs(scrollY-m.written)<.8)return
  m.auto=false;m.written=-1;m.goal=Math.min(last,Math.max(0,scrollY/unit));m.wake()
@@ -162,7 +162,7 @@ function App(){
  }
  }
  addEventListener('touchstart',begin,{passive:true})
- addEventListener('touchmove',drag,{passive:false})
+ if(!lite)addEventListener('touchmove',drag,{passive:false})
  addEventListener('touchend',release)
  addEventListener('touchcancel',release)
  if(lite)m.wake()
@@ -178,8 +178,8 @@ function App(){
  <div className="stage" ref={stage}>{lite&&<><img className="flat" src={'v'+views[i===7||i===8?1:Math.min(i,6)]+'.webp'}/>{!i&&<div className="flatGate"><img src="gate.webp"/><img src="left.webp"/><img src="right.webp"/></div>}</>}</div>
  {delivered&&(i===1||i===7)&&!lite&&<Delivery open={()=>travel(2)}/>}
  <div id="route" aria-hidden="true"/><div className="copy" ref={copy} aria-live="polite">
- {i===1?<Scratch done={revealed} reveal={reveal}/>:i===7?<Letter/>:i===8?<div className="station pair"><label>Meet the Couple</label><div className="script">Riya &amp; Rishab</div><button className="portraits" aria-label="See the full photograph" onClick={()=>modal('Portrait')}><img src="couple.jpeg" alt="Riya and Rishab walking together"/></button>{badge}<label>#RISHtagotRIYAL</label></div>:i===6?<div className="station"><div className="script">Reception</div><em>Join us for an evening of laughter, music and dinner as we celebrate our first moments as husband and wife.</em></div>:i===9?<div className="station"><em>As our families come together, we look forward to celebrating with you.</em><label>With blessings from</label>Priti &amp; Satyanarayan Agrawal<br/>Nirmala Devi &amp; Pawan Kumar Agarwal<label>With love</label><div className="script">Riya &amp; Rishab</div><label>Awaiting your presence</label>The Agrawal &amp; Agarwal Families</div>:i===10?<div className="station contact"><div>R S V P</div><em>For help with timings or travel, please get in touch.</em><div className="contactRow">SN Agrawal<br/>+91 98310 12502<div><a href="tel:+919831012502">Call</a><a href="https://wa.me/919831012502" target="_blank" rel="noreferrer">WhatsApp</a></div></div><div className="contactRow">Pankaj Tibrewal<br/>+91 99033 32121<div><a href="tel:+919903332121">Call</a><a href="https://wa.me/919903332121" target="_blank" rel="noreferrer">WhatsApp</a></div></div><button onClick={()=>modal('RSVP')}>Confirm attendance</button></div>:<>
- {i===3&&<div className="showtime"><div className="neon">#RISHtagotRIYAL</div></div>}
+ {i===1?<Scratch done={revealed} reveal={reveal}/>:i===7?<Letter lite={lite}/>:i===8?<div className="station pair"><label>Meet the Couple</label><div className="script">Riya &amp; Rishab</div><button className="portraits" aria-label="See the full photograph" onClick={()=>modal('Portrait')}><img src="couple.jpeg" alt="Riya and Rishab walking together"/></button>{badge}<label>#RISHtagotRIYAL</label></div>:i===6?<div className="station"><div className="script">Reception</div><em>Join us for an evening of laughter, music and dinner as we celebrate our first moments as husband and wife.</em></div>:i===9?<div className="station"><em>As our families come together, we look forward to celebrating with you.</em><label>With blessings from</label>Priti &amp; Satyanarayan Agrawal<br/>Nirmala Devi &amp; Pawan Kumar Agarwal<label>With love</label><div className="script">Riya &amp; Rishab</div><label>Awaiting your presence</label>The Agrawal &amp; Agarwal Families</div>:i===10?<div className="station contact"><div>R S V P</div><em>For help with timings or travel, please get in touch.</em><div className="contactRow">SN Agrawal<br/>+91 98310 12502<div><a href="tel:+919831012502">Call</a><a href="https://wa.me/919831012502" target="_blank" rel="noreferrer">WhatsApp</a></div></div><div className="contactRow">Pankaj Tibrewal<br/>+91 99033 32121<div><a href="tel:+919903332121">Call</a><a href="https://wa.me/919903332121" target="_blank" rel="noreferrer">WhatsApp</a></div></div><button onClick={()=>modal('RSVP')}>Confirm attendance</button></div>:<>
+ 
  {i===4&&<Garden/>}
  <small key={'time'+i} className="schedule"><Typed value={event?date(i)+(times[i]?' · '+times[i]:''):'Welcome to Kolaghat'}/></small>
  <h1 key={i}><Typed value={event?names[i]:venue}/></h1>
@@ -191,7 +191,7 @@ function App(){
  {i===2&&!lite&&<div className="petals" aria-hidden="true">{Array.from({length:8},(_,k)=><i key={k} style={{left:(4+k*12)+"%",animationDelay:-k*1.4+"s",animationDuration:7+k%3+"s"}}/>)}</div>}<header><button className="brand" aria-label="Return to entrance" onClick={()=>go(0)}>{badge}</button><Music/><button onClick={()=>modal("Itinerary")}>Events</button><button onClick={()=>modal('Venue')}>Venue</button><button onClick={()=>modal('RSVP')}>RSVP</button><button aria-label="Menu" onClick={()=>modal('Menu')}>☰</button></header>
  <footer><button disabled={!i} aria-label="Previous" onClick={()=>travel(Math.max(0,Math.ceil(m.p-.02)-1))}>↑</button><span id="destination"/><button className="next" onPointerDown={e=>{nextTap.current=e.pointerType==='touch'?{x:e.clientX,y:e.clientY}:null}} onPointerCancel={()=>{nextTap.current=null}} onPointerUp={e=>{const start=nextTap.current;if(start&&Math.hypot(start.x-e.clientX,start.y-e.clientY)<9)forward()}} onClick={e=>{if(!nextTap.current||e.detail===0)forward();nextTap.current=null}}>{!i?'Open gates':i===1&&!revealed?'Reveal dates':i===10?'Return':i===1?'Open letter':'Continue'} ↓</button></footer><div className="progress" ref={progress}/>
  {cover&&<section>{badge}<div className="mantra" lang="sa">॥ श्री गणेशाय नमः ॥</div><h1>Riya &amp; Rishab</h1><small>#RISHtagotRIYAL</small><button className="enter" onClick={()=>enter(true)}>{requested&&!ready?"Opening the garden…":"Enter the Celebrations"}</button><button className="direct" onClick={()=>{setLite(true);intro(false);modal('Itinerary')}}>View Invitation Directly</button></section>}
- <dialog ref={dialog} aria-label={panel} className={panel==='Attire'?'fashion':panel==='RSVP'?'rsvp':''} onCancel={close}>
+ <dialog ref={dialog} aria-label={panel} className={panel==='Portrait'?'photoDialog':panel==='Attire'?'fashion':panel==='RSVP'?'rsvp':''} onCancel={close}>
  <button className="close" aria-label="Close" onClick={close}>×</button>
  {panel==='Portrait'?<img className="portraitFull" src="couple.jpeg" alt="Riya and Rishab walking together"/>:panel==='Menu'?<><h2>Explore</h2>{buttons.map(b=><button className="row" key={b} onClick={()=>modal(b)}>{b}</button>)}<button className="row" onClick={()=>{setLite(!lite);close()}}>{lite?'Enable motion':'Reduce motion'}</button></>:panel==='Attire'?<Look i={selected}/>:panel==='RSVP'?<Reply/>:panel==='Itinerary'?<><h2>Our celebrations</h2>{events.map(j=><div key={j} className="entry"><button onClick={()=>go(j)}>{names[j]} ↗</button><p>{titles[j]} · {date(j)} {times[j]}</p>{code[j]}</div>)}<button onClick={()=>modal('Venue')}>Venue</button><button onClick={()=>modal('RSVP')}>RSVP</button></>:panel==='Venue'?<><h2>{venue}</h2><img src="photo30.webp" alt="The resort lawn"/><p>Kolaghat, West Bengal</p><a href={link} target="_blank" rel="noreferrer">Get directions ↗</a></>:panel==='Event'?<><h2>{titles[selected]}</h2><p>{names[selected]} · {date(selected)}<br/>{times[selected]||'Time to be confirmed'}</p><small>Dress code</small><p>{code[selected]}</p><button onClick={()=>modal('Attire',selected)}>View outfits</button></>:panel==='Guest information'?<><h2>For our guests</h2><p>Join us at {venue}, Kolaghat, on 17 and 18 January 2027. See Events for ceremony times.</p><p>Please include your family size and select each celebration you’ll join when you RSVP.</p><button onClick={()=>modal('RSVP')}>RSVP</button></>:null}
  </dialog></main>
@@ -208,10 +208,10 @@ createRoot(document.getElementById('root')!).render(<App/>)
 function Typed({value,delay=0}:{value:string,delay?:number}){
  return <span aria-label={value} className="typed">{Array.from(value).map((c,k)=><span aria-hidden key={k} style={{animationDelay:delay+k*17+'ms'}}>{c}</span>)}</span>
 }
-function Letter(){
+function Letter({lite}:{lite:boolean}){
  const lines=['॥ श्री गणेशाय नमः ॥','We invite you to join us in celebrating the wedding of','Riya','Granddaughter of','Savitri Devi & Late Lakhi Prasad Agrawal','Daughter of','Priti & Satyanarayan Agrawal','and','Rishab','Grandson of','Late Naulakhi Devi & Late Dayachand Agarwal','Son of','Nirmala Devi & Pawan Kumar Agarwal']
  let delay=780
- return <div className="station invitation">{lines.map((value,i)=>{const start=delay;delay+=value.length*17;return <div key={i} className={[2,8].includes(i)?'script':[3,5,9,11].includes(i)?'relation':''}><Typed value={value} delay={start}/></div>})}</div>
+ return <div className="station invitation">{lines.map((value,i)=>{const start=delay;delay+=value.length*17;return <div key={i} className={[2,8].includes(i)?'script':[3,5,9,11].includes(i)?'relation':''}>{i===0?<><img className="invitationGanesh" src="/ganesh.webp" alt=""/><span lang="sa">{value}</span></>:lite?value:<Typed value={value} delay={start}/>}</div>})}</div>
 }
 function Delivery({open}:{open:()=>void}){
  return <div className="delivery">{Array.from({length:46},(_,k)=><i key={k} style={{left:k*37%100+'%',animationDelay:k*.076+'s'}}/>)}{[0,1,2,3,4].map(k=><img key={k} src="dove.webp" alt="" style={{top:30+k%3*4+'%',animationDelay:k*.24+'s'}}/>)}<b><button aria-label="Open the invitation letter" onClick={open}/></b></div>
