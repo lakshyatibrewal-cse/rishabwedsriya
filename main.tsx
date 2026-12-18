@@ -1,0 +1,235 @@
+import '@fontsource/noto-serif-devanagari/devanagari-600.css'
+import {Scratch} from './Scratch'
+import {useCallback,useState,useEffect,useRef} from 'react'
+import {createRoot} from 'react-dom/client'
+import {motion as m,views,sync,unit} from './motion'
+import logo from './emblem.webp'
+import '@fontsource/cormorant-garamond/latin-500.css'
+import '@fontsource/great-vibes/latin-400.css'
+import './style.css'
+const names=['Welcome','Invitation','Carnival','Sangeet and Tilak','Haldi','Wedding','Reception']
+const titles=['Riya & Rishab','You’re invited','Jalsa Under the Sun','Lights, Camera, Dance!','Rang Rasiya','The Beginning of Forever','Riya & Rishab']
+const code=['17 – 18 January 2027','Join us for two days of music, colour and celebration.','Pastels, Florals, Fun Prints.','Sequins, Shimmery, Bollywood Glam.','Bandhej, Lehariya, Desi prints.','Go full traditional!','We can’t wait to celebrate with you.']
+const date=(i:number)=>i<4?'Sunday, 17 January 2027':'Monday, 18 January 2027'
+let audio:AudioContext|undefined
+function Music(){
+ const track=useRef<HTMLAudioElement>(null!)
+ const enabled=useRef(true)
+ const [on,set]=useState(false)
+ function start(){
+   const song=track.current
+   song.volume=.62
+   if(song.paused)void song.play().catch(()=>set(false))
+   if(navigator.userActivation?.isActive&&window.AudioContext){
+     audio??=new AudioContext()
+     if(audio.state==='suspended')void audio.resume()
+   }
+ }
+ useEffect(()=>{
+   const song=track.current
+   start()
+   const unlock=(e:Event)=>{
+     if(enabled.current&&!(e.target as Element)?.closest?.('[aria-label="Music"]'))start()
+   }
+   document.addEventListener('click',unlock,true)
+   document.addEventListener('keydown',unlock,true)
+   return ()=>{document.removeEventListener('click',unlock,true);document.removeEventListener('keydown',unlock,true);song.pause();void audio?.close();audio=undefined}
+ },[])
+ return <><audio ref={track} src="music.mp3" loop autoPlay playsInline onPlaying={()=>set(true)} onPause={()=>set(false)}/><button aria-label="Music" aria-pressed={on} className="circle" onClick={()=>{
+ enabled.current=track.current.paused
+ if(enabled.current)start()
+ else{track.current.pause();void audio?.close();audio=undefined}
+ }}>{on?'Ⅱ':'♫'}</button></>
+}
+
+const guestForm='https://docs.google.com/forms/d/e/1FAIpQLSfi-VVlyd_LZt3CSEWe2WW5VYOldA0552UajIWRhNPjB9Y0kw/viewform'
+const options=['Carnival — 17 January 2027','Sangeet — 17 January 2027','Haldi — 18 January 2027','Wedding — 18 January 2027','All of the above']
+function Reply(){
+ const [chosen,check]=useState<number[]>([])
+ const [sent,pending]=useState(false)
+ return <form className="reply" action={guestForm.replace('/viewform','/formResponse')} method="post" target="_blank" rel="noopener noreferrer" onSubmit={()=>pending(true)} onChange={()=>pending(false)}>
+ <h2>RSVP</h2><p>We’d love to celebrate with you!<br/>Please let us know which events you’ll join.</p>
+ <div className="rule">◆</div>
+ <fieldset><legend>Guest information</legend>
+ <label>Your name *<input name="entry.1593201429" autoComplete="name" required pattern=".*\S.*" /></label>
+ <label>Phone number<input name="entry.1840693560" type="tel" autoComplete="tel"/></label>
+ <label>Number of family members attending (including yourself)<input name="entry.1453319428" inputMode="numeric" pattern="[0-9]+" title="Enter a whole number, or 0 if nobody will attend."/></label>
+ </fieldset>
+ <fieldset><legend>Which events will you attend?</legend>
+ <p>Select all that apply.</p>
+ {options.map((title,j)=><label key={j} className="choice"><input type="checkbox" name="entry.1125689193" value={title} checked={chosen.includes(j)} onChange={e=>check(e.target.checked?(j===4?[4]:[...chosen.filter(k=>k!==4),j]):chosen.filter(k=>k!==j))}/>{j===4?title:names[j+2]+" — "+date(j+2)}</label>)}
+ </fieldset>
+ <button type="submit" disabled={sent}>Submit RSVP</button>
+ {sent&&<div role="status">Check the Google Forms tab for confirmation. <button type="button" onClick={()=>pending(false)}>Enable retry</button></div>}
+ <a href={guestForm} target="_blank" rel="noopener noreferrer">Open in Google Forms ↗</a>
+ </form>
+}
+const times=['','','1 p.m. onwards','5 p.m. onwards','9:30 a.m. onwards','5:00 p.m. onwards']
+const venue='Rupasi Rupnarayan Kuthi'
+const events=[2,3,4,5]
+const link='https://www.bing.com/maps/directions?ty=0&v=2&sV=1&rtp=%7Epos.22.43507194519043_87.89797973632812__Rupasi%2520Rupnarayan%2520Kuthi_&cp=22.436601%7E87.897047&lvl=16.6&style=r'
+function Hanger(){return <svg aria-hidden="true" viewBox="0 0 42 28" width="32" height="24" fill="none" stroke="currentColor" strokeWidth="1.55" strokeLinejoin="round"><path d="M17 7a4 4 0 1 1 4 4v3L2 24q-1 1 1 1h36q2 0 1-1L21 14"/></svg>}
+const palettes=['','','#e9b9c8 #b3d6e3 #f4e1a5 #c9b8de #a5ba91','#88162b #4b1020 #be9445 #efd4a6 #2c1920','#f0b533 #eb89b2 #eee4c2 #70864d #26837e','#b28a43 #fff2d6 #d6b998 #174838 #761a2d']
+function Look({i}:{i:number}){
+ return <article className={'outfit look'+i}><Hanger/><h2>{names[i]}</h2><small>{date(i)} · {times[i]}</small>
+ <img src={'look'+i+'.webp'} alt={names[i]+' outfit inspiration'}/>
+ <p>{code[i]}</p><small>Colour inspiration</small><div className="chips">{palettes[i].split(' ').map(c=><span key={c} style={{background:c}}/>)}</div></article>
+}
+const sequence=[0,1,7,8,2,3,4,5,6,9,10]
+const last=sequence.length-1
+function App(){
+ const [revealed,setRevealed]=useState(false)
+ const [delivered,drop]=useState(false)
+ const reveal=useCallback(()=>{m.unlocked=true;setRevealed(true);drop(true)},[])
+ const [ready,show]=useState(false),[requested,enter]=useState(false)
+ const [lite,setLite]=useState(matchMedia('(prefers-reduced-motion: reduce)').matches||location.hash==='#lite')
+ const [i,set]=useState(0),[cover,intro]=useState(true),[panel,open]=useState(''),[selected,select]=useState(2)
+ const stage=useRef<HTMLDivElement>(null!),dialog=useRef<HTMLDialogElement>(null!),copy=useRef<HTMLDivElement>(null!),progress=useRef<HTMLDivElement>(null!)
+ const event=events.includes(i)
+ function modal(name:string,j=event?i:2){m.paused=true;m.auto=false;m.goal=m.p;sync();select(j);open(name);if(!dialog.current.open)dialog.current.showModal()}
+ function close(){dialog.current.close();open('');m.paused=false;m.wake()}
+ function go(eventIndex:number){if(eventIndex>1){m.unlocked=true;setRevealed(true)}travel(sequence.indexOf(eventIndex))}
+ function travel(j:number){if(m.auto&&m.goal===j)return;close();intro(false);m.goal=j;m.auto=!lite;if(lite){m.p=j;sync()}m.wake()}
+ useEffect(()=>{
+ let old=-1,previous=''
+ const routeName=document.getElementById('route')!,footer=document.getElementById('destination')!
+ const update=(stop:number)=>{
+ const j=sequence[stop]
+ if(j!==old){old=j;set(j);show(true)}
+ const distance=Math.abs(m.p-stop)
+ const direct=m.auto&&Math.abs(m.goal-m.p)>.78
+ const a=lite?1:direct?0:Math.max(0,Math.min(1,(.29-distance)*7))
+ const label=m.p<1?'Through the gates':''
+ const here=j===7?'Invitation':j===8?'Meet the Couple':j===6?'Reception':j===9?'Blessings':j===10?'RSVP':events.includes(j)?'0'+(j-1)+' / 04 · '+names[j]:['Entrance','Save the dates'][j]||'#RISHtagotRIYAL'
+ if(previous!==here){footer.textContent=here;previous=here}
+ if(routeName.textContent!==label)routeName.textContent=label
+ routeName.style.opacity=String(lite||direct?0:Math.min(1,Math.max(0,(distance-.30)*10)))
+ const openAmount=lite?1:Math.max(0,Math.min(1,(m.p-1.5)*2))
+ const lift=lite?1:Math.max(0,Math.min(1,(m.p-1.08)/.62))
+ const sheet=openAmount*openAmount*(3-2*openAmount)
+ const root=copy.current.parentElement!
+ root.style.setProperty('--sheet',String(sheet))
+ root.style.setProperty('--lift',String(lift*lift*(3-2*lift)))
+ copy.current.style.opacity=String(j===7&&m.p<2&&!direct?Math.min(1,sheet*5):a);if(copy.current.inert!==(a<.3))copy.current.inert=a<.3
+ progress.current.style.transform='scaleX('+m.p/last+')'
+ }
+ let dispose:(()=>void)|undefined
+ let active=true
+ if(!lite)import('./venue').then(({mount})=>{if(active)dispose=mount(stage.current,update,()=>setLite(true))}).catch(()=>setLite(true))
+ if(lite)m.wake=()=>{if(!m.paused){if(!m.unlocked)m.goal=Math.min(1,m.goal);m.p=m.goal;update(Math.round(m.p))}}
+ function scroll(){
+ if(m.paused||Math.abs(scrollY-m.written)<.8)return
+ m.auto=false;m.written=-1;m.goal=Math.min(last,Math.max(0,scrollY/unit));m.wake()
+ }
+ function stop(e:Event){if(!m.auto)return
+ m.auto=false;m.goal=m.p
+ if(e instanceof WheelEvent&&e.cancelable){
+ e.preventDefault()
+ const delta=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?unit:1)
+ m.goal=Math.min(last,Math.max(0,m.p+delta/unit))
+ m.written=Math.round(m.goal*unit);scrollTo(0,m.written);m.wake()
+ }else scroll()
+ }
+ addEventListener('wheel',stop,{passive:false});let gesture:{x:number,y:number,from:number,span:number,moved:boolean}|null=null
+ function begin(e:TouchEvent){
+ gesture=null
+ if(m.paused||e.touches.length!==1||(e.target as Element).closest('dialog,section,.scratch'))return
+ const t=e.touches[0]
+ gesture={x:t.clientX,y:t.clientY,from:m.p,span:Math.max(180,Math.min(340,innerHeight*.38)),moved:false}
+ }
+ function drag(e:TouchEvent){
+ const g=gesture
+ if(!g||e.touches.length!==1||m.paused)return
+ const t=e.touches[0],dy=g.y-t.clientY
+ if(!g.moved){
+ if(Math.abs(dy)<7||Math.abs(dy)<Math.abs(t.clientX-g.x))return
+ g.from=m.p;g.moved=true
+ }
+ if(e.cancelable)e.preventDefault()
+ const lo=Math.max(0,Math.ceil(g.from-.02)-1),hi=Math.min(last,Math.floor(g.from+.02)+1)
+ m.auto=true
+ m.goal=Math.max(lo,Math.min(hi,g.from+dy/g.span))
+ if(lite){m.goal=Math.min(m.unlocked?last:1,Math.round(m.goal));m.p=m.goal;m.auto=false;sync()}
+ m.wake()
+ }
+ function release(){
+ const g=gesture;gesture=null
+ if(!g?.moved||m.paused||lite)return
+ const travel=m.goal-g.from
+ if(Math.abs(travel)>.37||Math.abs(m.goal-Math.round(m.goal))<.09){
+ m.goal=Math.max(0,Math.min(last,Math.abs(travel)>.37?(travel>0?Math.floor(g.from+.02)+1:Math.ceil(g.from-.02)-1):Math.round(m.goal)))
+ m.auto=true;m.wake()
+ }
+ }
+ addEventListener('touchstart',begin,{passive:true})
+ addEventListener('touchmove',drag,{passive:false})
+ addEventListener('touchend',release)
+ addEventListener('touchcancel',release)
+ if(lite)m.wake()
+ addEventListener('scroll',scroll,{passive:true})
+ return ()=>{active=false;dispose?.();removeEventListener('wheel',stop);removeEventListener('touchstart',begin);removeEventListener('touchmove',drag);removeEventListener('touchend',release);removeEventListener('touchcancel',release);removeEventListener('scroll',scroll)}
+ },[lite])
+ useEffect(()=>{if(requested&&(ready||lite))intro(false)},[requested,ready,lite])
+ const nextTap=useRef<{x:number,y:number}|null>(null)
+ function forward(){if(i===1&&!revealed)reveal();else travel(i===10?0:Math.min(last,Math.floor(m.p+.02)+1))}
+ const buttons=['Itinerary','Venue','Guest information','RSVP']
+ const badge=<span className="badge"><img src={logo} alt="Riya and Rishab"/></span>
+ return <main className={'c'+i+(lite?' lite':'')}>
+ <div className="stage" ref={stage}>{lite&&<><img className="flat" src={'v'+views[i===7||i===8?1:Math.min(i,6)]+'.webp'}/>{!i&&<div className="flatGate"><img src="gate.webp"/><img src="left.webp"/><img src="right.webp"/></div>}</>}</div>
+ {delivered&&(i===1||i===7)&&!lite&&<Delivery open={()=>travel(2)}/>}
+ <div id="route" aria-hidden="true"/><div className="copy" ref={copy} aria-live="polite">
+ {i===1?<Scratch done={revealed} reveal={reveal}/>:i===7?<Letter/>:i===8?<div className="station pair"><label>Meet the Couple</label><div className="script">Riya &amp; Rishab</div><button className="portraits" aria-label="See the full photograph" onClick={()=>modal('Portrait')}><img src="couple.jpeg" alt="Riya and Rishab walking together"/></button>{badge}<label>#RISHtagotRIYAL</label></div>:i===6?<div className="station"><div className="script">Reception</div><em>Join us for an evening of laughter, music and dinner as we celebrate our first moments as husband and wife.</em></div>:i===9?<div className="station"><em>As our families come together, we look forward to celebrating with you.</em><label>With blessings from</label>Priti &amp; Satyanarayan Agrawal<br/>Nirmala Devi &amp; Pawan Kumar Agarwal<label>With love</label><div className="script">Riya &amp; Rishab</div><label>Awaiting your presence</label>The Agrawal &amp; Agarwal Families</div>:i===10?<div className="station contact"><div>R S V P</div><em>For help with timings or travel, please get in touch.</em><div className="contactRow">SN Agrawal<br/>+91 98310 12502<div><a href="tel:+919831012502">Call</a><a href="https://wa.me/919831012502" target="_blank" rel="noreferrer">WhatsApp</a></div></div><div className="contactRow">Pankaj Tibrewal<br/>+91 99033 32121<div><a href="tel:+919903332121">Call</a><a href="https://wa.me/919903332121" target="_blank" rel="noreferrer">WhatsApp</a></div></div><button onClick={()=>modal('RSVP')}>Confirm attendance</button></div>:<>
+ {i===3&&<div className="showtime"><div className="neon">#RISHtagotRIYAL</div></div>}
+ {i===4&&<Garden/>}
+ <small key={'time'+i} className="schedule"><Typed value={event?date(i)+(times[i]?' · '+times[i]:''):'Welcome to Kolaghat'}/></small>
+ <h1 key={i}><Typed value={event?names[i]:venue}/></h1>
+ {event&&<p key={"tag"+i}><Typed value={titles[i]}/></p>}
+ {event&&<button className="attire" aria-label="Click for Wardrobe" onClick={()=>modal('Attire')}><Hanger/><span>Click for Wardrobe</span></button>}
+ {event&&<button className="ticket" onClick={()=>modal('Event')}>{['Carnival ticket','View invitation','Open invitation','Unroll invitation'][i-2]} ✧</button>}
+ </>}
+ </div>
+ {i===2&&!lite&&<div className="petals" aria-hidden="true">{Array.from({length:8},(_,k)=><i key={k} style={{left:(4+k*12)+"%",animationDelay:-k*1.4+"s",animationDuration:7+k%3+"s"}}/>)}</div>}<header><button className="brand" aria-label="Return to entrance" onClick={()=>go(0)}>{badge}</button><Music/><button onClick={()=>modal("Itinerary")}>Events</button><button onClick={()=>modal('Venue')}>Venue</button><button onClick={()=>modal('RSVP')}>RSVP</button><button aria-label="Menu" onClick={()=>modal('Menu')}>☰</button></header>
+ <footer><button disabled={!i} aria-label="Previous" onClick={()=>travel(Math.max(0,Math.ceil(m.p-.02)-1))}>↑</button><span id="destination"/><button className="next" onPointerDown={e=>{nextTap.current=e.pointerType==='touch'?{x:e.clientX,y:e.clientY}:null}} onPointerCancel={()=>{nextTap.current=null}} onPointerUp={e=>{const start=nextTap.current;if(start&&Math.hypot(start.x-e.clientX,start.y-e.clientY)<9)forward()}} onClick={e=>{if(!nextTap.current||e.detail===0)forward();nextTap.current=null}}>{!i?'Open gates':i===1&&!revealed?'Reveal dates':i===10?'Return':i===1?'Open letter':'Continue'} ↓</button></footer><div className="progress" ref={progress}/>
+ {cover&&<section>{badge}<div className="mantra" lang="sa">॥ श्री गणेशाय नमः ॥</div><h1>Riya &amp; Rishab</h1><small>#RISHtagotRIYAL</small><button className="enter" onClick={()=>enter(true)}>{requested&&!ready?"Opening the garden…":"Enter the Celebrations"}</button><button className="direct" onClick={()=>{setLite(true);intro(false);modal('Itinerary')}}>View Invitation Directly</button></section>}
+ <dialog ref={dialog} aria-label={panel} className={panel==='Attire'?'fashion':panel==='RSVP'?'rsvp':''} onCancel={close}>
+ <button className="close" aria-label="Close" onClick={close}>×</button>
+ {panel==='Portrait'?<img className="portraitFull" src="couple.jpeg" alt="Riya and Rishab walking together"/>:panel==='Menu'?<><h2>Explore</h2>{buttons.map(b=><button className="row" key={b} onClick={()=>modal(b)}>{b}</button>)}<button className="row" onClick={()=>{setLite(!lite);close()}}>{lite?'Enable motion':'Reduce motion'}</button></>:panel==='Attire'?<Look i={selected}/>:panel==='RSVP'?<Reply/>:panel==='Itinerary'?<><h2>Our celebrations</h2>{events.map(j=><div key={j} className="entry"><button onClick={()=>go(j)}>{names[j]} ↗</button><p>{titles[j]} · {date(j)} {times[j]}</p>{code[j]}</div>)}<button onClick={()=>modal('Venue')}>Venue</button><button onClick={()=>modal('RSVP')}>RSVP</button></>:panel==='Venue'?<><h2>{venue}</h2><img src="photo30.webp" alt="The resort lawn"/><p>Kolaghat, West Bengal</p><a href={link} target="_blank" rel="noreferrer">Get directions ↗</a></>:panel==='Event'?<><h2>{titles[selected]}</h2><p>{names[selected]} · {date(selected)}<br/>{times[selected]||'Time to be confirmed'}</p><small>Dress code</small><p>{code[selected]}</p><button onClick={()=>modal('Attire',selected)}>View outfits</button></>:panel==='Guest information'?<><h2>For our guests</h2><p>Join us at {venue}, Kolaghat, on 17 and 18 January 2027. See Events for ceremony times.</p><p>Please include your family size and select each celebration you’ll join when you RSVP.</p><button onClick={()=>modal('RSVP')}>RSVP</button></>:null}
+ </dialog></main>
+}
+history.scrollRestoration='manual';scrollTo(0,0)
+createRoot(document.getElementById('root')!).render(<App/>)
+
+
+
+
+
+
+
+function Typed({value,delay=0}:{value:string,delay?:number}){
+ return <span aria-label={value} className="typed">{Array.from(value).map((c,k)=><span aria-hidden key={k} style={{animationDelay:delay+k*17+'ms'}}>{c}</span>)}</span>
+}
+function Letter(){
+ const lines=['॥ श्री गणेशाय नमः ॥','We invite you to join us in celebrating the wedding of','Riya','Granddaughter of','Savitri Devi & Late Lakhi Prasad Agrawal','Daughter of','Priti & Satyanarayan Agrawal','and','Rishab','Grandson of','Late Naulakhi Devi & Late Dayachand Agarwal','Son of','Nirmala Devi & Pawan Kumar Agarwal']
+ let delay=780
+ return <div className="station invitation">{lines.map((value,i)=>{const start=delay;delay+=value.length*17;return <div key={i} className={[2,8].includes(i)?'script':[3,5,9,11].includes(i)?'relation':''}><Typed value={value} delay={start}/></div>})}</div>
+}
+function Delivery({open}:{open:()=>void}){
+ return <div className="delivery">{Array.from({length:46},(_,k)=><i key={k} style={{left:k*37%100+'%',animationDelay:k*.076+'s'}}/>)}{[0,1,2,3,4].map(k=><img key={k} src="dove.webp" alt="" style={{top:30+k%3*4+'%',animationDelay:k*.24+'s'}}/>)}<b><button aria-label="Open the invitation letter" onClick={open}/></b></div>
+}
+function Garden(){
+ useEffect(()=>{
+ function chime(){
+ const ctx=audio
+ if(!ctx||document.hidden||m.paused||Math.abs(m.p-6)>.2)return
+ ;[834,1674,2258,3480].forEach((f,i)=>{
+ const o=ctx.createOscillator(),g=ctx.createGain(),t=ctx.currentTime
+ o.frequency.value=f;g.gain.setValueAtTime(.045/(1+i),t);g.gain.exponentialRampToValueAtTime(.0001,t+2)
+ o.connect(g).connect(ctx.destination);o.start();o.stop(t+2.1)
+ })
+ }
+ const id=setInterval(chime,2400);return ()=>clearInterval(id)
+ },[])
+ return <div className="gardenMotion" aria-hidden><img src="bell.webp" className="chime" alt=""/>{[0,1].map(k=><div className={"dance d"+k} key={k}><img src="fan.webp" alt=""/><img src="body.webp" alt=""/></div>)}</div>
+}
+
+
