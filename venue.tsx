@@ -90,7 +90,7 @@ export function mount(el:HTMLElement,update:(i:number)=>void,fail:()=>void){
  shader.fragmentShader='uniform vec2 uvScale;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
  vec2 local=(vMapUv-.5)*vec2(92.,44.);
  vec2 st=local*uvScale+vec2(.5,${horizons[i]});
- ${i===1||i===2?"st.x=clamp(st.x,.001,.999);st.y=min(st.y,.999);":" "} if(st.y>1.)st.y=1.-.16*abs(mod((st.y-1.)/.16+1.,2.)-1.);
+ if(st.y>1.)st.y=1.-.16*abs(mod((st.y-1.)/.16+1.,2.)-1.);
  vec4 paint=texture2D(map,st);
   ${i===1||i===2?"paint.rgb=mix(paint.rgb,"+(i===1?"vec3(.4,.64,.90)":"vec3(.003,.009,.035)")+",smoothstep(.95,1.065,local.y*uvScale.y+"+horizons[i]+"));":""}
  float sun=smoothstep(0.7,1.,st.y);
@@ -203,8 +203,9 @@ export function mount(el:HTMLElement,update:(i:number)=>void,fail:()=>void){
  side(3,46,1,3.4,1.6)
  function resize(){
  const w=el.clientWidth,h=el.clientHeight
- gl.setPixelRatio(Math.max(1,Math.min(devicePixelRatio,weak?1.75:2.5,Math.sqrt(maxPixels/(w*h)))))
- gl.setSize(w,h,false);camera.aspect=w/h
+ if(!w||!h)return
+ const density=Math.min(devicePixelRatio,Math.sqrt(maxPixels/(w*h)),2)
+ gl.setDrawingBufferSize(w,h,density);camera.aspect=w/h
  camera.setViewOffset(w,h,0,-.095*h,w,h)
  walls.forEach(({scale},index)=>{
  const ratio=w/h
@@ -217,7 +218,7 @@ export function mount(el:HTMLElement,update:(i:number)=>void,fail:()=>void){
  }
  function draw(time:number){
  id=0;if(dead||m.paused||document.hidden)return
- const dt=last?Math.min(.042,(time-last)*.001):.016;last=time
+ const dt=last?Math.min(.1,(time-last)*.001):.016;last=time
  if(!m.unlocked&&m.goal>1){m.goal=1;m.auto=true}
  const gap=m.goal-m.p
  const rate=m.auto?Math.min(1.42,.84+Math.max(0,Math.abs(gap)-1)*.23):.86
@@ -250,18 +251,19 @@ export function mount(el:HTMLElement,update:(i:number)=>void,fail:()=>void){
  camera.lookAt(xAt(z)+.39*smooth(z,11.5,14)*(xAt(z+2)-xAt(z)),1.48,-z-2)
  gl.render(world,camera)
  m.p=p
- if(m.auto){sync();if(m.goal===p)m.auto=false}
+ if(m.auto&&m.goal===p){m.auto=false;sync()}
  if(!initialized){el.classList.add('ready');initialized=true}
  update(Math.round(p))
  if(dt>.034&&gap!==0)slow++;else slow=Math.max(0,slow-1)
- if(slow>24&&maxPixels>1200000){maxPixels=1200000;slow=0;resize()}
+ if(slow>24&&maxPixels>550000){maxPixels=Math.max(550000,Math.round(maxPixels*.72));slow=0;resize()}
  if(m.goal!==p)wake();else last=0
  }
  resize()
- addEventListener('resize',resize)
+ const observer=new ResizeObserver(resize)
+ observer.observe(el)
  document.addEventListener('visibilitychange',wake)
  gl.domElement.addEventListener('webglcontextlost',fail)
- return ()=>{dead=true;cancelAnimationFrame(id);removeEventListener('resize',resize);document.removeEventListener('visibilitychange',wake);placements.forEach(a=>a.obj.material.dispose());stageMesh.dispose();quad.dispose();floors.forEach(o=>{o.geometry.dispose();o.material.dispose()});maps.forEach(t=>t.dispose());gl.dispose();gl.domElement.remove();el.classList.remove('ready')}
+ return ()=>{dead=true;cancelAnimationFrame(id);observer.disconnect();document.removeEventListener('visibilitychange',wake);placements.forEach(a=>a.obj.material.dispose());stageMesh.dispose();quad.dispose();floors.forEach(o=>{o.geometry.dispose();o.material.dispose()});maps.forEach(t=>t.dispose());gl.dispose();gl.domElement.remove();el.classList.remove('ready')}
 }
 
 

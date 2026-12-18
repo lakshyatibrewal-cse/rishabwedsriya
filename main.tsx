@@ -1,6 +1,6 @@
 import '@fontsource/noto-serif-devanagari/devanagari-600.css'
 import {Scratch} from './Scratch'
-import {useCallback,useState,useEffect,useRef} from 'react'
+import {useCallback,useLayoutEffect,useState,useEffect,useRef} from 'react'
 import {createRoot} from 'react-dom/client'
 import {motion as m,views,sync,unit} from './motion'
 import logo from './emblem.webp'
@@ -85,12 +85,31 @@ function App(){
  const [lite,setLite]=useState(location.hash==='#lite')
  const [i,set]=useState(0),[cover,intro]=useState(true),[panel,open]=useState(''),[selected,select]=useState(2)
  const stage=useRef<HTMLDivElement>(null!),dialog=useRef<HTMLDialogElement>(null!),copy=useRef<HTMLDivElement>(null!),progress=useRef<HTMLDivElement>(null!)
+ function entrance(){
+   close()
+   m.auto=false;m.p=0;m.goal=0;sync()
+   m.wake();intro(true);enter(false)
+ }
+ useLayoutEffect(()=>{
+   const root=stage.current.parentElement!
+   const header=root.querySelector('header')!,footer=root.querySelector('footer')!
+   const measure=()=>{
+     const frame=root.getBoundingClientRect()
+     root.style.setProperty('--content-top',(header.getBoundingClientRect().bottom-frame.top+8)+'px')
+     root.style.setProperty('--content-bottom',(frame.bottom-footer.getBoundingClientRect().top+8)+'px')
+   }
+   const observer=new ResizeObserver(measure)
+   for(const element of [root,header,footer])observer.observe(element)
+   measure()
+   return ()=>observer.disconnect()
+ },[])
  const event=events.includes(i)
  function modal(name:string,j=event?i:2){m.paused=true;m.auto=false;m.goal=m.p;sync();select(j);open(name);if(!dialog.current.open)dialog.current.showModal()}
  function close(){dialog.current.close();open('');m.paused=false;m.wake()}
  function go(eventIndex:number){if(eventIndex>1){m.unlocked=true;setRevealed(true)}travel(sequence.indexOf(eventIndex))}
  function travel(j:number){if(m.auto&&m.goal===j)return;close();intro(false);m.goal=j;m.auto=!lite;if(lite){m.p=j;sync()}m.wake()}
  useEffect(()=>{
+ document.body.style.setProperty('--walk-length',last*unit+'px')
  let old=-1,previous=''
  const routeName=document.getElementById('route')!,footer=document.getElementById('destination')!
  const update=(stop:number)=>{
@@ -98,7 +117,9 @@ function App(){
  if(j!==old){old=j;set(j);show(true)}
  const distance=Math.abs(m.p-stop)
  const direct=m.auto&&Math.abs(m.goal-m.p)>.78
- const a=lite?1:direct?0:Math.max(0,Math.min(1,(.29-distance)*7))
+ const cardStop=stop===2||stop===3
+ const edge=Math.max(0,Math.min(1,(.5-distance)/.35))
+ const a=lite||cardStop&&m.p>=2&&m.p<=3?1:edge*edge*(3-2*edge)
  const label=m.p<1?'Through the gates':''
  const here=j===7?'Invitation':j===8?'Meet the Couple':j===6?'Reception':j===9?'Blessings':j===10?'RSVP':events.includes(j)?'0'+(j-1)+' / 04 · '+names[j]:['Entrance','Save the dates'][j]||'#RISHtagotRIYAL'
  if(previous!==here){footer.textContent=here;previous=here}
@@ -110,16 +131,26 @@ function App(){
  const root=copy.current.parentElement!
  root.style.setProperty('--sheet',String(sheet))
  root.style.setProperty('--lift',String(lift*lift*(3-2*lift)))
- copy.current.style.opacity=String(j===7&&m.p<2&&!direct?Math.min(1,sheet*5):a);if(copy.current.inert!==(a<.3))copy.current.inert=a<.3
+ const turn=Math.max(0,Math.min(1,lite?stop-2:m.p-2))
+ root.style.setProperty('--page',String(turn*turn*(3-2*turn)))
+ copy.current.style.opacity=String(a)
+ if(copy.current.inert!==(a<.3))copy.current.inert=a<.3
  progress.current.style.transform='scaleX('+m.p/last+')'
  }
  let dispose:(()=>void)|undefined
  let active=true
  if(!lite)import('./venue').then(({mount})=>{if(active)dispose=mount(stage.current,update,()=>setLite(true))}).catch(()=>setLite(true))
  if(lite)m.wake=()=>{if(!m.paused){if(!m.unlocked && m.goal>1){m.goal=1;m.p=1;sync()}m.p=m.goal;update(Math.round(m.p))}}
+ let scrollIdle=0
+ function settleScroll(){
+   if(m.paused||m.auto||lite)return
+   m.goal=Math.round(m.goal);m.auto=true;m.wake()
+ }
  function scroll(){
  if(m.paused||Math.abs(scrollY-m.written)<.8)return
  m.auto=false;m.written=-1;m.goal=Math.min(last,Math.max(0,scrollY/unit));m.wake()
+ window.clearTimeout(scrollIdle)
+ if(!lite)scrollIdle=window.setTimeout(settleScroll,180)
  }
  function stop(e:Event){if(!m.auto)return
  m.auto=false;m.goal=m.p
@@ -133,9 +164,10 @@ function App(){
  addEventListener('wheel',stop,{passive:false});let gesture:{x:number,y:number,from:number,span:number,moved:boolean}|null=null
  function begin(e:TouchEvent){
  gesture=null
+ window.clearTimeout(scrollIdle)
  if(m.paused||e.touches.length!==1||(e.target as Element).closest('dialog,section,.scratch'))return
  const t=e.touches[0]
- gesture={x:t.clientX,y:t.clientY,from:m.p,span:Math.max(180,Math.min(340,innerHeight*.38)),moved:false}
+ gesture={x:t.clientX,y:t.clientY,from:m.p,span:Math.max(1,stage.current.clientHeight*.38),moved:false}
  }
  function drag(e:TouchEvent){
  const g=gesture
@@ -156,10 +188,8 @@ function App(){
  const g=gesture;gesture=null
  if(!g?.moved||m.paused||lite)return
  const travel=m.goal-g.from
- if(Math.abs(travel)>.37||Math.abs(m.goal-Math.round(m.goal))<.09){
  m.goal=Math.max(0,Math.min(last,Math.abs(travel)>.37?(travel>0?Math.floor(g.from+.02)+1:Math.ceil(g.from-.02)-1):Math.round(m.goal)))
  m.auto=true;m.wake()
- }
  }
  addEventListener('touchstart',begin,{passive:true})
  if(!lite)addEventListener('touchmove',drag,{passive:false})
@@ -167,18 +197,17 @@ function App(){
  addEventListener('touchcancel',release)
  if(lite)m.wake()
  addEventListener('scroll',scroll,{passive:true})
- return ()=>{active=false;dispose?.();removeEventListener('wheel',stop);removeEventListener('touchstart',begin);removeEventListener('touchmove',drag);removeEventListener('touchend',release);removeEventListener('touchcancel',release);removeEventListener('scroll',scroll)}
+ return ()=>{active=false;window.clearTimeout(scrollIdle);dispose?.();removeEventListener('wheel',stop);removeEventListener('touchstart',begin);removeEventListener('touchmove',drag);removeEventListener('touchend',release);removeEventListener('touchcancel',release);removeEventListener('scroll',scroll)}
  },[lite])
  useEffect(()=>{if(requested&&(ready||lite))intro(false)},[requested,ready,lite])
- const nextTap=useRef<{x:number,y:number}|null>(null)
- function forward(){if(i===1&&!revealed)reveal();else travel(i===10?0:Math.min(last,Math.floor(m.p+.02)+1))}
+ function forward(){if(i===1&&!revealed)reveal();else if(i===10)entrance();else travel(Math.min(last,sequence.indexOf(i)+1))}
  const buttons=['Itinerary','Venue','Guest information','RSVP']
  const badge=<span className="badge"><img src={logo} alt="Riya and Rishab"/></span>
  return <main className={'c'+i+(lite?' lite':'')}>
  <div className="stage" ref={stage}>{lite&&<><img className="flat" src={'v'+views[i===7||i===8?1:Math.min(i,6)]+'.webp'}/>{!i&&<div className="flatGate"><img src="gate.webp"/><img src="left.webp"/><img src="right.webp"/></div>}</>}</div>
  {delivered&&(i===1||i===7)&&!lite&&<Delivery open={()=>travel(2)}/>}
  <div id="route" aria-hidden="true"/><div className="copy" ref={copy} aria-live="polite">
- {i===1?<Scratch done={revealed} reveal={reveal}/>:i===7?<Letter lite={lite}/>:i===8?<div className="station pair"><label>Meet the Couple</label><div className="script">Riya &amp; Rishab</div><button className="portraits" aria-label="See the full photograph" onClick={()=>modal('Portrait')}><img src="couple.jpeg" alt="Riya and Rishab walking together"/></button>{badge}<label>#RISHtagotRIYAL</label></div>:i===6?<div className="station"><div className="script">Reception</div><em>Join us for an evening of laughter, music and dinner as we celebrate our first moments as husband and wife.</em></div>:i===9?<div className="station"><em>As our families come together, we look forward to celebrating with you.</em><label>With blessings from</label>Priti &amp; Satyanarayan Agrawal<br/>Nirmala Devi &amp; Pawan Kumar Agarwal<label>With love</label><div className="script">Riya &amp; Rishab</div><label>Awaiting your presence</label>The Agrawal &amp; Agarwal Families</div>:i===10?<div className="station contact"><div>R S V P</div><em>For help with timings or travel, please get in touch.</em><div className="contactRow">SN Agrawal<br/>+91 98310 12502<div><a href="tel:+919831012502">Call</a><a href="https://wa.me/919831012502" target="_blank" rel="noreferrer">WhatsApp</a></div></div><div className="contactRow">Pankaj Tibrewal<br/>+91 99033 32121<div><a href="tel:+919903332121">Call</a><a href="https://wa.me/919903332121" target="_blank" rel="noreferrer">WhatsApp</a></div></div><button onClick={()=>modal('RSVP')}>Confirm attendance</button></div>:<>
+ {i===1?<Scratch done={revealed} reveal={reveal}/>:(i===7||i===8)?<div className="station invitationPages"><div className="familyPage" inert={i!==7}><Letter/></div><div className="couplePage" inert={i!==8}><div className="pair"><label>Meet the Couple</label><div className="script">Riya &amp; Rishab</div><button className="portraits" aria-label="See the full photograph" onClick={()=>modal('Portrait')}><img src="couple.jpeg" alt="Riya and Rishab walking together"/></button>{badge}<label>#RISHtagotRIYAL</label></div></div></div>:i===6?<div className="station"><div className="script">Reception</div><em>Join us for an evening of laughter, music and dinner as we celebrate our first moments as husband and wife.</em></div>:i===9?<div className="station"><em>As our families come together, we look forward to celebrating with you.</em><label>With blessings from</label>Priti &amp; Satyanarayan Agrawal<br/>Nirmala Devi &amp; Pawan Kumar Agarwal<label>With love</label><div className="script">Riya &amp; Rishab</div><label>Awaiting your presence</label>The Agrawal &amp; Agarwal Families</div>:i===10?<div className="station contact"><div>R S V P</div><em>For help with timings or travel, please get in touch.</em><div className="contactRow">SN Agrawal<br/>+91 98310 12502<div><a href="tel:+919831012502">Call</a><a href="https://wa.me/919831012502" target="_blank" rel="noreferrer">WhatsApp</a></div></div><div className="contactRow">Pankaj Tibrewal<br/>+91 99033 32121<div><a href="tel:+919903332121">Call</a><a href="https://wa.me/919903332121" target="_blank" rel="noreferrer">WhatsApp</a></div></div><button onClick={()=>modal('RSVP')}>Confirm attendance</button></div>:<>
  
  {i===4&&<Garden/>}
  <small key={'time'+i} className="schedule"><Typed value={event?date(i)+(times[i]?' · '+times[i]:''):'Welcome to Kolaghat'}/></small>
@@ -189,7 +218,7 @@ function App(){
  </>}
  </div>
  {i===2&&!lite&&<div className="petals" aria-hidden="true">{Array.from({length:8},(_,k)=><i key={k} style={{left:(4+k*12)+"%",animationDelay:-k*1.4+"s",animationDuration:7+k%3+"s"}}/>)}</div>}<header><button className="brand" aria-label="Return to entrance" onClick={()=>go(0)}>{badge}</button><Music/><button onClick={()=>modal("Itinerary")}>Events</button><button onClick={()=>modal('Venue')}>Venue</button><button onClick={()=>modal('RSVP')}>RSVP</button><button aria-label="Menu" onClick={()=>modal('Menu')}>☰</button></header>
- <footer><button disabled={!i} aria-label="Previous" onClick={()=>travel(Math.max(0,Math.ceil(m.p-.02)-1))}>↑</button><span id="destination"/><button className="next" onPointerDown={e=>{nextTap.current=e.pointerType==='touch'?{x:e.clientX,y:e.clientY}:null}} onPointerCancel={()=>{nextTap.current=null}} onPointerUp={e=>{const start=nextTap.current;if(start&&Math.hypot(start.x-e.clientX,start.y-e.clientY)<9)forward()}} onClick={e=>{if(!nextTap.current||e.detail===0)forward();nextTap.current=null}}>{!i?'Open gates':i===1&&!revealed?'Reveal dates':i===10?'Return':i===1?'Open letter':'Continue'} ↓</button></footer><div className="progress" ref={progress}/>
+ <footer><button disabled={!i} aria-label="Previous" onClick={()=>travel(Math.max(0,sequence.indexOf(i)-1))}>↑</button><span id="destination"/><button className="next" onClick={forward}>{!i?'Open gates':i===1&&!revealed?'Reveal dates':i===10?'Go back to entrance':i===1?'Open letter':'Continue'} ↓</button></footer><div className="progress" ref={progress}/>
  {cover&&<section>{badge}<div className="mantra" lang="sa">॥ श्री गणेशाय नमः ॥</div><h1>Riya &amp; Rishab</h1><small>#RISHtagotRIYAL</small><button className="enter" onClick={()=>enter(true)}>{requested&&!ready?"Opening the garden…":"Enter the Celebrations"}</button><button className="direct" onClick={()=>{setLite(true);intro(false);modal('Itinerary')}}>View Invitation Directly</button></section>}
  <dialog ref={dialog} aria-label={panel} className={panel==='Portrait'?'photoDialog':panel==='Attire'?'fashion':panel==='RSVP'?'rsvp':''} onCancel={close}>
  <button className="close" aria-label="Close" onClick={close}>×</button>
@@ -205,16 +234,36 @@ createRoot(document.getElementById('root')!).render(<App/>)
 
 
 
-function Typed({value,delay=0}:{value:string,delay?:number}){
- return <span aria-label={value} className="typed">{Array.from(value).map((c,k)=><span aria-hidden key={k} style={{animationDelay:delay+k*17+'ms'}}>{c}</span>)}</span>
+function Typed({value,delay=0,letters=Array.from(value)}:{value:string,delay?:number,letters?:string[]}){
+ return <span aria-label={value} className="typed">{letters.map((c,k)=><span aria-hidden key={k} style={{animationDelay:delay+k*17+'ms'}}>{c}</span>)}</span>
 }
-function Letter({lite}:{lite:boolean}){
+function Letter(){
  const lines=['॥ श्री गणेशाय नमः ॥','We invite you to join us in celebrating the wedding of','Riya','Granddaughter of','Savitri Devi & Late Lakhi Prasad Agrawal','Daughter of','Priti & Satyanarayan Agrawal','and','Rishab','Grandson of','Late Naulakhi Devi & Late Dayachand Agarwal','Son of','Nirmala Devi & Pawan Kumar Agarwal']
- let delay=780
- return <div className="station invitation">{lines.map((value,i)=>{const start=delay;delay+=value.length*17;return <div key={i} className={[2,8].includes(i)?'script':[3,5,9,11].includes(i)?'relation':''}>{i===0?<><img className="invitationGanesh" src="/ganesh.webp" alt=""/><span lang="sa">{value}</span></>:lite?value:<Typed value={value} delay={start}/>}</div>})}</div>
+ let delay=400
+ return <div className="invitation">{lines.map((value,i)=>{
+   const letters=i===0?['॥',' ','श्री',' ','ग','णे','शा','य',' ','न','मः',' ','॥']:Array.from(value)
+   const start=delay
+   delay+=letters.length*17+90
+   return <div key={value} className={[2,8].includes(i)?'script':[3,5,9,11].includes(i)?'relation':''} lang={i===0?'sa':undefined}>
+     {i===0&&<img className="invitationGanesh" src="/ganesh.webp" alt=""/>}
+     <Typed value={value} letters={letters} delay={start}/>
+   </div>
+ })}</div>
 }
 function Delivery({open}:{open:()=>void}){
- return <div className="delivery">{Array.from({length:46},(_,k)=><i key={k} style={{left:k*37%100+'%',animationDelay:k*.076+'s'}}/>)}{[0,1,2,3,4].map(k=><img key={k} src="dove.webp" alt="" style={{top:30+k%3*4+'%',animationDelay:k*.24+'s'}}/>)}<b><button aria-label="Open the invitation letter" onClick={open}/></b></div>
+ const layer=useRef<HTMLDivElement>(null)
+ useLayoutEffect(()=>{
+   const card=document.querySelector('.scratch')
+   if(!card||!layer.current)return
+   const element=layer.current
+   const position=()=>{if(card.isConnected)element.style.top=Math.ceil(card.getBoundingClientRect().bottom+10)+'px'}
+   position()
+   const observer=new ResizeObserver(position)
+   observer.observe(card)
+   window.addEventListener('resize',position)
+   return ()=>{observer.disconnect();window.removeEventListener('resize',position)}
+ },[])
+ return <div className="delivery" ref={layer}>{Array.from({length:46},(_,k)=><i key={k} style={{left:k*37%100+'%',animationDelay:k*.076+'s'}}/>)}{[1,2,3,4].map(k=><img key={k} src="dove.webp" alt="" style={{top:36+k%3*7+'%',animationDelay:k*.24+'s'}}/>)}<div className="carrier"><img className="leadPigeon" src="dove.webp" alt=""/><div className="fallingLetter"><b><button aria-label="Open the invitation letter" onClick={open}/></b></div></div></div>
 }
 function Garden(){
  useEffect(()=>{
