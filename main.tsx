@@ -82,7 +82,7 @@ function App(){
  const [delivered,drop]=useState(false)
  const reveal=useCallback(()=>{m.unlocked=true;setRevealed(true);drop(true)},[])
  const [ready,show]=useState(false),[requested,enter]=useState(false)
- const [lite,setLite]=useState(matchMedia('(prefers-reduced-motion: reduce), (hover: none) and (pointer: coarse)').matches||location.hash==='#lite')
+ const [lite,setLite]=useState(location.hash==='#lite')
  const [i,set]=useState(0),[cover,intro]=useState(true),[panel,open]=useState(''),[selected,select]=useState(2)
  const stage=useRef<HTMLDivElement>(null!),dialog=useRef<HTMLDialogElement>(null!),copy=useRef<HTMLDivElement>(null!),progress=useRef<HTMLDivElement>(null!)
  const event=events.includes(i)
