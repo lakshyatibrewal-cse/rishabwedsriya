@@ -287,3 +287,85 @@ dialog.photoDialog .portraitFull{display:block;width:auto;height:auto;max-width:
  84%{transform:translateY(32cqh) rotate(3deg);animation-timing-function:ease-out}
  100%{transform:translateY(30cqh)}
 }
+.invitationGanesh{mix-blend-mode:normal}
+.countdown{display:flex;justify-content:space-evenly;gap:4px;padding:7px 6px;margin:auto;background:#fff4dfed;border:1px solid #bb9059;border-radius:10px;color:#682a23;font:500 clamp(18px,3dvh,29px)/1.1 Georgia;font-variant-numeric:tabular-nums}
+.countdown span{flex:1}
+main .copy .countdown small{display:block;font:11px/1.4 Georgia;letter-spacing:0;text-transform:none}
+dialog.photoDialog{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;background:#160d0d;border:none;padding:48px 0;border-radius:0}
+dialog.photoDialog[open]{display:grid;place-items:center}
+dialog.photoDialog .portraitFull{max-width:100vw;max-height:calc(100dvh - 96px);object-fit:contain}
+.photoDialog .close{top:max(4px,env(safe-area-inset-top));width:44px;height:44px}
+@media(pointer:coarse){.stage,.copy{touch-action:pan-x pinch-zoom}.portraits img{pointer-events:none}}
+@media(prefers-reduced-motion:no-preference){.lite.c4 .flat{animation:gardenDrift 9s ease-in-out infinite alternate}}
+@keyframes gardenDrift{to{transform:scale(1.025) translateX(-.4%)}}
+.stage,.copy,.delivery{touch-action:pinch-zoom}
+.copy .scratch{touch-action:pinch-zoom}
+.foil canvas{touch-action:none}
+@media(max-height:560px){.countdown{padding:2px 4px;font-size:16px}.countdown span small{font-size:9px}}
+.copy.leavingCouple .invitationPages{pointer-events:none;animation:closePortrait .16s ease-in forwards}
+@keyframes closePortrait{to{opacity:0;transform:scale(.92);visibility:hidden}}
+.photoContinue{position:absolute;bottom:max(6px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%)}
+dialog.photoDialog .portraitFull{max-height:calc(100dvh - 128px)}
+@media(prefers-reduced-motion:reduce){.copy.leavingCouple .invitationPages{visibility:hidden}}
+@media(max-width:560px){
+ header .brand{position:absolute;left:50%;top:50%;margin:0;transform:translate(-50%,-50%);padding:0}
+ header button:nth-of-type(4){margin-left:auto}
+ header button:not(.brand){padding-inline:clamp(4px,1.55vw,8px)}
+ header button:nth-of-type(2),header button:nth-of-type(6){min-width:clamp(28px,9vw,40px)}
+}
+@media(max-width:355px){
+ header button:not(.brand){font-size:10px;padding-inline:4px}
+ header .brand .badge{width:34px;height:34px}
+}
+section .badge,.pair .badge{align-self:center;margin-inline:auto}
+@media(prefers-reduced-motion:no-preference){
+ .copy>.station:not(.invitationPages),.copy>.scratch,.copy>h1,.copy>p{scale:calc(1 + var(--approach,0))}
+ dialog[open]{animation:appearSoft .24s ease-out both}
+ dialog[open]::backdrop{animation:appearSoft .24s ease-out both}
+ .stage canvas{animation:appearSoft .42s ease-out both}
+ .copy.leavingCouple .invitationPages{animation:closePortrait .19s ease-out forwards}
+ @keyframes appearSoft{from{opacity:0}to{opacity:1}}
+}
+@media(prefers-reduced-motion:reduce){.copy.leavingCouple .invitationPages{visibility:hidden}}
+header button:nth-of-type(5){order:-2}
+header button:nth-of-type(2){order:-1;font-size:inherit}
+header button:nth-of-type(3){margin-left:auto}
+header button:nth-of-type(4){margin-left:0}
+header button:nth-of-type(2){font-size:14px}
+.journeyActions{display:flex;align-items:center;gap:6px;flex-shrink:0;margin-left:auto}
+.journeyActions .circle{display:grid;place-items:center;width:40px;height:40px;padding:0;font-size:17px;border-radius:50%}
+.journeyActions .next{min-height:40px;white-space:nowrap}
+footer #destination{flex:1;max-width:none;min-width:0;text-wrap:balance}
+@media(max-width:560px){header button:nth-of-type(2){font-size:11px}footer{gap:4px}.journeyActions{gap:4px}.journeyActions .circle{width:36px;height:36px}.journeyActions .next{min-height:36px;padding-inline:7px}footer #destination{font-size:10px}}
+@media(max-width:355px){header button:nth-of-type(2){font-size:10px}.journeyActions .next{font-size:10px}}
+.eventSchedule{display:grid;justify-items:center;gap:5px;margin:4px auto clamp(9px,1.45dvh,16px);color:#56211b;font:500 clamp(17px,4.55vw,22px)/1.22 Georgia,"Times New Roman",serif;letter-spacing:.015em;text-shadow:0 1px 4px #fff8ef}
+.eventSchedule span{display:flex;align-items:center;gap:10px;font:600 clamp(14px,3.8vw,17px)/1.25 system-ui,sans-serif;letter-spacing:.025em;font-variant-numeric:lining-nums}
+.eventSchedule span:before,.eventSchedule span:after{content:"";width:clamp(20px,6vw,44px);height:1px;background:#b38b4a}
+.c3 .eventSchedule{color:#fffaf0;text-shadow:0 1px 3px #040314,0 0 10px #090716}
+.c3 .eventSchedule span{color:#ffdfa0}
+.c3 .stage:after{background:linear-gradient(#06091ef7,#090f29e8 16%,#10072785 28%,transparent 40%,transparent 74%,#200310df)}
+main:is(.c2,.c4,.c5) .stage:after{background:linear-gradient(#fff3df,#fff3dff7 19%,#fff1dbbc 27%,transparent 41%,transparent 77%,#21140bed)}
+main .eventSchedule+h1{margin-top:0;margin-bottom:5px;line-height:1.02}
+main .eventSchedule~p{margin:0 auto 8px;line-height:1.12}
+@media(max-height:670px){.eventSchedule{margin:0 auto 7px;gap:3px;font-size:16px}.eventSchedule span{font-size:14px}main .eventSchedule+h1{font-size:clamp(25px,7.7vw,33px)!important;margin-bottom:3px}main .eventSchedule~p{font-size:18px;margin-bottom:5px}}
+@media(max-height:485px){.eventSchedule{display:flex;align-items:center;justify-content:center;gap:14px;margin-bottom:4px}.eventSchedule span:after{display:none}.eventSchedule span:before{width:12px}}
+@media(prefers-reduced-motion:no-preference){.eventSchedule{animation:appearSoft .3s ease-out both}}
+.smokeBubbles{position:fixed;inset:0;overflow:hidden;pointer-events:none;mask-image:linear-gradient(transparent 26%,black 38%,black 75%,transparent 84%)}
+.smokeBubbles i{position:absolute;top:82%;aspect-ratio:1;border-radius:50%;max-width:48px;min-width:9px;overflow:hidden;background:radial-gradient(ellipse at 28% 19%,#fff 0%,#fff9 5%,transparent 14%),radial-gradient(circle at 70% 85%,#ffcdd6aa,transparent 22%),radial-gradient(circle,transparent 43%,#bcdaff50 62%,#fff9 69%,transparent 72%);box-shadow:inset 0 0 0 1px #fff7;animation:bubbleRise linear infinite}
+.smokeBubbles i:before{content:"";position:absolute;inset:-15%;background:radial-gradient(ellipse at 45% 64%,#e6e0eff0,transparent 48%),radial-gradient(ellipse at 64% 34%,#fff9,transparent 35%),radial-gradient(ellipse at 26% 36%,#c9c6dfaa,transparent 40%);animation:smokeSwirl 4s linear infinite}
+@keyframes smokeSwirl{to{transform:rotate(360deg)}}
+@keyframes bubbleRise{0%{transform:translateY(0) scale(.5);opacity:0}15%{opacity:.84}34%{transform:translate(3vw,-17dvh) scale(.95)}54%{opacity:.3}74%{opacity:.8;transform:translate(-2vw,-39dvh) scale(1.06)}100%{transform:translate(1vw,-56dvh) scale(1.16);opacity:0}}
+@media(prefers-reduced-motion:reduce){.smokeBubbles{display:none}}
+.c1 .station.invitationPages{position:fixed;left:50%;top:50%;translate:-50% -50%;visibility:hidden;pointer-events:none}
+.letterLine{display:block;width:fit-content;max-width:100%;margin-inline:auto;animation-name:letterInk;animation-fill-mode:backwards}
+.c1 .letterLine{animation-play-state:paused}
+@keyframes letterInk{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+@media(prefers-reduced-motion:reduce){.letterLine{animation:none}}
+.delivery>img{will-change:transform}
+@media(pointer:coarse){.delivery i:nth-child(even){display:none}}
+main>section{background-color:#fff4e3;isolation:isolate;z-index:20;animation:none;opacity:1;transition:opacity .3s ease-in-out}
+main>section.opening{opacity:0;pointer-events:none}
+main>.stage canvas{animation:none}
+main:has(>section:not(.opening))>:is(.copy,header,footer,.progress,#route){visibility:hidden}
+@media(prefers-reduced-motion:reduce){main>section{transition:none}}
+

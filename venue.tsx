@@ -1,10 +1,21 @@
+import {flock} from './Peacocks'
 import * as T from 'three'
 import {motion as m,sync} from './motion'
 
 // Measured along the same axis throughout. The final stop stays inside the mandap court.
 const stops=[0,9.7,11.3,11.95,21,31,41,51,53.8,54.65,55.5]
 const route=[0,1,2,3,4]
-const distance=(p:number)=>{const i=Math.min(stops.length-2,Math.floor(p));return T.MathUtils.lerp(stops[i],stops[i+1],p-i)}
+// Monotone cubic interpolation preserves the exact chapter positions and smooths joins.
+function distance(p:number){
+ const i=Math.min(stops.length-2,Math.floor(p)),t=p-i
+ const span=stops[i+1]-stops[i]
+ const tangent=(j:number)=>{
+   if(j===0||j===stops.length-1)return span
+   const a=stops[j]-stops[j-1],b=stops[j+1]-stops[j]
+   return 2*a*b/(a+b)
+ }
+ return stops[i]+span*t*t*(3-2*t)+t*(1-t)*((1-t)*tangent(i)-t*tangent(i+1))
+}
 function xAt(z:number){
  const bend=1.85*T.MathUtils.smoothstep(z,12,17.6)*(1-T.MathUtils.smoothstep(z,23.2,29))
  return bend+(z<29||z>81?0:.28*Math.sin((z-29)*Math.PI/26)**3)
@@ -19,21 +30,54 @@ export function mount(el:HTMLElement,update:(i:number)=>void,fail:()=>void){
  el.appendChild(gl.domElement)
  const loader=new T.TextureLoader(),maps=new Map<string,T.Texture>(),loading=new Set<string>()
  const quad=new T.PlaneGeometry()
- let last=0,id=0,dead=false,initialized=false,slow=0
+ let lastScene=0,last=0,id=0,dead=false,initialized=false,slow=0
+ const mobile=matchMedia('(pointer:coarse)').matches||innerWidth<760
+ const reduced=matchMedia('(prefers-reduced-motion:reduce)')
+ const clock={value:0},lights={value:0}
+ const birds=flock(world)
+ const disco=`
+ uniform float lightTime;
+ vec3 illuminate(vec2 uv,vec3 base){
+ float t=lightTime;
+ vec2 p=vec2(uv.x,1.-uv.y);
+ // Mirror the moving heads around the centreline of the rose wall.
+ float along=(p.y-.128)/.363;
+ float spread=.008+.076*clamp(along,0.,1.7);
+ float sweep=.121*sin(.97*t);
+ float energy=0.,glow=0.;
+ for(int side=0;side<2;side++){
+   float x=side==0?p.x:1.-p.x;
+   float target=.5+sweep;
+   float axis=mix(.17,target,along);
+   float r=(x-axis)/spread;
+   float beam=(.49*exp(-1.8*r*r)+.13*exp(-.44*r*r))*smoothstep(-.015,.055,along)*(1.-smoothstep(1.47,1.79,along));
+   vec2 hit=vec2(x-target,p.y-.491)/vec2(.115,.07);
+   glow+=exp(-dot(hit,hit)*1.25);
+   float lens=exp(-length(vec2(x-.17,p.y-.128))*62.);
+   float pool=exp(-r*r*1.3-pow(abs(p.y-.76)*28.,2.));
+   energy+=beam+2.8*lens+.36*pool;
+ }
+ float lettering=1.-smoothstep(.026,.073,abs(p.y-.491));
+ float exposure=energy/(1.+.48*energy);
+ base=base*(1.+1.85*min(1.,glow))+vec3(1.,.84,.57)*(exposure*(1.-.87*lettering)+.068*min(1.,glow));
+ return base;
+ }
+ `
  const weak=navigator.hardwareConcurrency<=4
- let maxPixels=weak?1050000:2650000
+ let maxPixels=mobile?(weak?510000:880000):weak?1050000:2650000
  function wake(){if(!id&&!dead&&!document.hidden&&!m.paused)id=requestAnimationFrame(draw)}
  m.wake=wake
  function request(key:string){
  if(maps.has(key))return true
  if(!loading.has(key)){
  loading.add(key)
+ const timeout=window.setTimeout(()=>{if(!dead&&loading.has(key))fail()},10000)
  const src=key+'.webp'
  loader.load((window as any).localArt?.[src]||src,t=>{
- if(dead){t.dispose();return}
+ clearTimeout(timeout);if(dead){t.dispose();return}
  t.colorSpace=T.SRGBColorSpace
  t.wrapS=t.wrapT=T.MirroredRepeatWrapping
- t.anisotropy=key.startsWith('road')||key.startsWith('v')?Math.min(8,gl.capabilities.getMaxAnisotropy()):1
+ t.anisotropy=key.startsWith('road')||key.startsWith('v')?Math.min(mobile?2:8,gl.capabilities.getMaxAnisotropy()):1
  maps.set(key,t);loading.delete(key);wake()
  },undefined,()=>{if(!dead)fail()})
  }
@@ -74,7 +118,7 @@ export function mount(el:HTMLElement,update:(i:number)=>void,fail:()=>void){
  }
  const walls=route.map((key,i)=>{
  const z=19+i*10
- const wall=place('v'+key,i===0?0:i===1?1.85:i===2?xAt(31):xAt(z),1.48,z,92,44,0)
+ const wall=place(i===3?'grove':'v'+key,i===0?0:i===1?1.85:i===2?xAt(31):i===3?xAt(41):xAt(z),1.48,z,92,44,0)
  if(i===2)wall.geometry=stageMesh
  const scale={value:new T.Vector2()}
  const portal=i!==4
@@ -87,12 +131,29 @@ export function mount(el:HTMLElement,update:(i:number)=>void,fail:()=>void){
  wall.material.customProgramCacheKey=()=>String(i)
  wall.material.onBeforeCompile=shader=>{
  shader.uniforms.uvScale=scale
+ if(i===2){shader.uniforms.lightTime=lights;shader.fragmentShader=disco+shader.fragmentShader}
+ shader.uniforms.gardenTime=clock
+ if(i===3)shader.fragmentShader=`uniform float gardenTime;
+ vec2 swingBell(vec2 st,vec2 anchor,float size,float phase){
+   vec2 d=(st-anchor)/size;
+   float band=(1.-smoothstep(.38,.64,abs(d.x)))*smoothstep(-1.23,-1.02,d.y)*(1.-smoothstep(-.12,0.,d.y));
+   float a=band*.105*(sin(gardenTime*2.618+phase)-sin(phase));
+   return anchor+size*mat2(cos(a),sin(a),-sin(a),cos(a))*d;
+ }
+ `+shader.fragmentShader
  shader.fragmentShader='uniform vec2 uvScale;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
  vec2 local=(vMapUv-.5)*vec2(92.,44.);
  vec2 st=local*uvScale+vec2(.5,${horizons[i]});
+ ${i===3?`
+ st=swingBell(st,vec2(.689,.775),.089,.14);
+ st=swingBell(st,vec2(.761,.789),.125,0.);
+ st=swingBell(st,vec2(.829,.775),.089,-.14);
+ `:''}
+ ${i===1||i===2||i===3?"st.x=clamp(st.x,.001,.999);":""}
  if(st.y>1.)st.y=1.-.16*abs(mod((st.y-1.)/.16+1.,2.)-1.);
  vec4 paint=texture2D(map,st);
   ${i===1||i===2?"paint.rgb=mix(paint.rgb,"+(i===1?"vec3(.4,.64,.90)":"vec3(.003,.009,.035)")+",smoothstep(.95,1.065,local.y*uvScale.y+"+horizons[i]+"));":""}
+ ${i===2?'paint.rgb=illuminate(st,paint.rgb);':''}
  float sun=smoothstep(0.7,1.,st.y);
  paint.rgb=mix(paint.rgb,vec3(.88,.74,.57),sun*.08);
  float edge=abs(local.x-${i===0?"1.85":i===1?"(-1.85)":"0."});
@@ -126,7 +187,7 @@ export function mount(el:HTMLElement,update:(i:number)=>void,fail:()=>void){
  const run=i===0?23:10
  const material=new T.ShaderMaterial({
  uniforms:{
- site:{value:null},paver:{value:null},cloth:{value:null},painting:{value:null},before:{value:null},scale,oldScale:previous.scale,
+ lightTime:lights,site:{value:null},paver:{value:null},cloth:{value:null},painting:{value:null},before:{value:null},scale,oldScale:previous.scale,
  center:{value:wall.position.x},oldCenter:{value:previous.wall.position.x},
  horizon:{value:horizons[i]},oldHorizon:{value:horizons[Math.max(0,i-1)]},
  endZ:{value:-wall.position.z},join:{value:i?1:0}
@@ -138,6 +199,7 @@ export function mount(el:HTMLElement,update:(i:number)=>void,fail:()=>void){
  gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
  }`,
  fragmentShader:`
+ ${i===2?disco:''}
  uniform sampler2D painting,before,paver,cloth,site;uniform vec2 scale,oldScale;
  // The visible edge of the lawn in photo30. Sample the entire brick arc,
  // then continue the paving past the photograph's bottom edge in world units.
@@ -171,6 +233,7 @@ export function mount(el:HTMLElement,update:(i:number)=>void,fail:()=>void){
  float t=endZ+world.z;
  vec2 uv=projectGround(horizon,scale,center,t);
  vec3 ground=texture2D(painting,uv).rgb;
+
  vec2 stoneUV=world.xz*vec2(.37,.45);
  float z=-world.z;
  float red=smoothstep(37.,43.,z)*(1.-smoothstep(51.,57.,z))+smoothstep(77.,82.,z);
@@ -182,6 +245,7 @@ export function mount(el:HTMLElement,update:(i:number)=>void,fail:()=>void){
  vec3 prior=texture2D(before,projectGround(oldHorizon,oldScale,oldCenter,max(0.,10.-t))).rgb;
  if(endZ<30.)prior=courtyard(vec2(world.x,-19.+(10.-t)));ground=mix(ground,prior,smoothstep(7.8,10.,t));
  }
+ ${i===2?'ground=mix(ground,illuminate(uv,ground),1.-smoothstep(2.6,6.5,t));':''}
  gl_FragColor=vec4(ground,1.);
  #include <colorspace_fragment>
  }`})
@@ -200,7 +264,7 @@ export function mount(el:HTMLElement,update:(i:number)=>void,fail:()=>void){
  side(0,15,-1,3.15,3.15)
  side(1,25,1,3.75,2.6)
  
- side(3,46,1,3.4,1.6)
+ 
  function resize(){
  const w=el.clientWidth,h=el.clientHeight
  if(!w||!h)return
@@ -209,7 +273,7 @@ export function mount(el:HTMLElement,update:(i:number)=>void,fail:()=>void){
  camera.setViewOffset(w,h,0,-.095*h,w,h)
  walls.forEach(({scale},index)=>{
  const ratio=w/h
- const width=index===2?ratio*8.05:Math.max(4.35,ratio*8.3)
+ const width=index===2||index===3?ratio*8.12:Math.max(4.35,ratio*8.3)
  const height=index===2?Math.max(5.65,Math.min(7.85,ratio*7.9)):Math.min(9,Math.max(5.25,ratio*8.65))
  if(index===2)fitCounter(width,height)
  scale.value.set(1/width,1/height)
@@ -221,49 +285,62 @@ export function mount(el:HTMLElement,update:(i:number)=>void,fail:()=>void){
  const dt=last?Math.min(.1,(time-last)*.001):.016;last=time
  if(!m.unlocked&&m.goal>1){m.goal=1;m.auto=true}
  const gap=m.goal-m.p
- const rate=m.auto?Math.min(1.42,.84+Math.max(0,Math.abs(gap)-1)*.23):.86
- const step=rate*dt*Math.tanh(Math.abs(gap)*(m.auto?11:13)/rate)
+ const rate=m.dragging?10:mobile?2.2:m.auto?Math.min(1.42,.84+Math.max(0,Math.abs(gap)-1)*.23):.86
+ const step=m.dragging?Math.abs(gap)*(1-Math.exp(-38*dt)):rate*dt*Math.tanh(Math.abs(gap)*(mobile?21:m.auto?11:13)/rate)
  let p=Math.abs(gap)<.00012?m.goal:m.p+Math.sign(gap)*Math.min(step,Math.abs(gap))
  const z=distance(p)
+ const nearest=19+10*Math.max(0,Math.floor((z-19)/10)+1)
+ const farWall=nearest+(nearest-z<8.2?10:0)
  let ok=request('road0');if(!request('photo30'))ok=false;if(!request('road1'))ok=false
+ if(z>21&&z<51&&!request('v3')&&farWall>=49)ok=false
  for(const a of placements){
  const d=a.z-z
- if(d> -11-a.span&&d<29){
- if(!request(a.key)&&d<24)ok=false
+ if(d> -11-a.span&&d<(initialized?30:21)){
+ if(!request(a.key)&&a.z<=farWall)ok=false
  }
  }
  if(!ok){last=0;return}
  for(const {obj,key,z:at,span} of placements){
- obj.visible=at+span>z-.1&&at-z<23&&maps.has(key)
+ obj.visible=at+span>z-.1&&at<=farWall&&maps.has(key)
  if(obj.visible&&!obj.material.map){obj.material.map=maps.get(key)!;obj.material.needsUpdate=true}
  }
  floors.forEach((surface,i)=>{
  const d=19+i*10-z
- surface.visible=d>0&&d<23
+ surface.visible=d>0&&19+i*10<=farWall
  if(surface.visible){
- surface.material.uniforms.site.value=maps.get('photo30');surface.material.uniforms.paver.value=maps.get('road0');surface.material.uniforms.cloth.value=maps.get('road1');surface.material.uniforms.painting.value=maps.get('v'+route[i])
- surface.material.uniforms.before.value=maps.get('v'+route[Math.max(0,i-1)])
+ surface.material.uniforms.site.value=maps.get('photo30');surface.material.uniforms.paver.value=maps.get('road0');surface.material.uniforms.cloth.value=maps.get('road1');surface.material.uniforms.painting.value=maps.get(i===3?'grove':'v'+route[i])
+ surface.material.uniforms.before.value=maps.get(i===4?'grove':'v'+route[Math.max(0,i-1)])
  }
  })
  const angle=smooth(z,.7,6.6)*Math.PI/2
  doors[0].rotation.y=angle;doors[1].rotation.y=-angle
- camera.position.set(xAt(z),1.48,-z)
- camera.lookAt(xAt(z)+.39*smooth(z,11.5,14)*(xAt(z+2)-xAt(z)),1.48,-z-2)
- gl.render(world,camera)
+ const garden=reduced.matches?0:1-smooth(Math.abs(p-6),.02,.48)
+ clock.value=garden>0?clock.value+dt*garden:0
+ const stageLight=reduced.matches?0:1-smooth(Math.abs(p-5),.04,.65)
+ lights.value=stageLight?lights.value+dt*stageLight:0
+ const {wall,scale}=walls[3]
+ birds.draw(maps.get('v3'),wall.visible,1/scale.value.x,1/scale.value.y,wall.position.x,clock.value)
+ const drift=garden*.021*Math.sin(clock.value*.61)
+ camera.position.set(xAt(z)+drift,1.48,-z-.06*garden*(1-Math.cos(clock.value*.68)))
+ camera.lookAt(xAt(z)+drift+.39*smooth(z,11.5,14)*(xAt(z+2)-xAt(z)),1.48,-z-2)
+ // Keep the invitation responsive while the camera covers the short letter passage.
+ if(!mobile||p<=1||p>=3||time-lastScene>=32||p===m.goal||!initialized){
+   gl.render(world,camera);lastScene=time
+ }
  m.p=p
- if(m.auto&&m.goal===p){m.auto=false;sync()}
+ if(!m.dragging&&m.auto&&m.goal===p){m.auto=false;sync()}
  if(!initialized){el.classList.add('ready');initialized=true}
- update(Math.round(p))
+ if(!(garden||stageLight)||gap!==0||!last)update(Math.round(p))
  if(dt>.034&&gap!==0)slow++;else slow=Math.max(0,slow-1)
  if(slow>24&&maxPixels>550000){maxPixels=Math.max(550000,Math.round(maxPixels*.72));slow=0;resize()}
- if(m.goal!==p)wake();else last=0
+ if(m.goal!==p||garden>0||stageLight>0)wake();else last=0
  }
  resize()
  const observer=new ResizeObserver(resize)
  observer.observe(el)
  document.addEventListener('visibilitychange',wake)
  gl.domElement.addEventListener('webglcontextlost',fail)
- return ()=>{dead=true;cancelAnimationFrame(id);observer.disconnect();document.removeEventListener('visibilitychange',wake);placements.forEach(a=>a.obj.material.dispose());stageMesh.dispose();quad.dispose();floors.forEach(o=>{o.geometry.dispose();o.material.dispose()});maps.forEach(t=>t.dispose());gl.dispose();gl.domElement.remove();el.classList.remove('ready')}
+ return ()=>{dead=true;cancelAnimationFrame(id);observer.disconnect();document.removeEventListener('visibilitychange',wake);placements.forEach(a=>a.obj.material.dispose());birds.dispose();stageMesh.dispose();quad.dispose();floors.forEach(o=>{o.geometry.dispose();o.material.dispose()});maps.forEach(t=>t.dispose());gl.dispose();gl.domElement.remove();el.classList.remove('ready')}
 }
 
 

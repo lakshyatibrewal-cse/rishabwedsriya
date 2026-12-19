@@ -1,4 +1,4 @@
-import {useEffect,useRef} from 'react'
+import {useEffect,useRef,useState} from 'react'
 export function Scratch({done,reveal}:{done:boolean,reveal:()=>void}){
  const foil=useRef<HTMLCanvasElement>(null)
  useEffect(()=>{
@@ -45,8 +45,15 @@ export function Scratch({done,reveal}:{done:boolean,reveal:()=>void}){
  <strong aria-hidden={!done}>17 &amp; 18 January 2027</strong>
  <canvas hidden={done} width="600" height="180" ref={foil} aria-hidden="true"/>
  </div>
- 
+ {done&&<Countdown/>}
  </div>
 }
 
 
+
+function Countdown(){
+ const [now,setNow]=useState(Date.now)
+ useEffect(()=>{const id=setInterval(()=>setNow(Date.now()),1000);return ()=>clearInterval(id)},[])
+ const left=Math.max(0,Math.ceil((Date.parse('2027-01-18T17:00:00+05:30')-now)/1000))
+ return <div className="countdown" role="timer" aria-label="Time until the wedding">{left?[Math.floor(left/86400),Math.floor(left/3600)%24,Math.floor(left/60)%60,left%60].map((v,i)=><span key={i}>{String(v).padStart(2,'0')}<small>{['Days','Hours','Minutes','Seconds'][i]}</small></span>):'The wedding day is here!'}</div>
+}

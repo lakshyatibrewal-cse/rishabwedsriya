@@ -3,7 +3,7 @@ import {Scratch} from './Scratch'
 import {useCallback,useLayoutEffect,useState,useEffect,useRef} from 'react'
 import {createRoot} from 'react-dom/client'
 import {motion as m,views,sync,unit} from './motion'
-import logo from './emblem.webp'
+const logo='crest.webp'
 import '@fontsource/cormorant-garamond/latin-500.css'
 import '@fontsource/great-vibes/latin-400.css'
 import './style.css'
@@ -67,7 +67,7 @@ function Reply(){
 const times=['','','1 p.m. onwards','5 p.m. onwards','9:30 a.m. onwards','5:00 p.m. onwards']
 const venue='Rupasi Rupnarayan Kuthi'
 const events=[2,3,4,5]
-const link='https://www.bing.com/maps/directions?ty=0&v=2&sV=1&rtp=%7Epos.22.43507194519043_87.89797973632812__Rupasi%2520Rupnarayan%2520Kuthi_&cp=22.436601%7E87.897047&lvl=16.6&style=r'
+const link='https://maps.app.goo.gl/EtJ4a8N6BcumxEgM7?g_st=aw'
 function Hanger(){return <svg aria-hidden="true" viewBox="0 0 42 28" width="32" height="24" fill="none" stroke="currentColor" strokeWidth="1.55" strokeLinejoin="round"><path d="M17 7a4 4 0 1 1 4 4v3L2 24q-1 1 1 1h36q2 0 1-1L21 14"/></svg>}
 const palettes=['','','#e9b9c8 #b3d6e3 #f4e1a5 #c9b8de #a5ba91','#88162b #4b1020 #be9445 #efd4a6 #2c1920','#f0b533 #eb89b2 #eee4c2 #70864d #26837e','#b28a43 #fff2d6 #d6b998 #174838 #761a2d']
 function Look({i}:{i:number}){
@@ -88,7 +88,7 @@ function App(){
  function entrance(){
    close()
    m.auto=false;m.p=0;m.goal=0;sync()
-   m.wake();intro(true);enter(false)
+   m.wake();enter(false);intro(true)
  }
  useLayoutEffect(()=>{
    const root=stage.current.parentElement!
@@ -107,13 +107,14 @@ function App(){
  function modal(name:string,j=event?i:2){m.paused=true;m.auto=false;m.goal=m.p;sync();select(j);open(name);if(!dialog.current.open)dialog.current.showModal()}
  function close(){dialog.current.close();open('');m.paused=false;m.wake()}
  function go(eventIndex:number){if(eventIndex>1){m.unlocked=true;setRevealed(true)}travel(sequence.indexOf(eventIndex))}
- function travel(j:number){if(m.auto&&m.goal===j)return;close();intro(false);m.goal=j;m.auto=!lite;if(lite){m.p=j;sync()}m.wake()}
+ function travel(j:number){m.dragging=false;if(i===8&&j>3)copy.current.classList.add("leavingCouple");if(m.auto&&m.goal===j)return;close();intro(false);m.goal=j;m.auto=!lite;if(lite){m.p=j;sync()}m.wake()}
  useEffect(()=>{
  document.body.style.setProperty('--walk-length',last*unit+'px')
  let old=-1,previous=''
  const routeName=document.getElementById('route')!,footer=document.getElementById('destination')!
  const update=(stop:number)=>{
  const j=sequence[stop]
+ if(j!==8||m.goal<=3)copy.current.classList.remove("leavingCouple")
  if(j!==old){old=j;set(j);show(true)}
  const distance=Math.abs(m.p-stop)
  const direct=m.auto&&Math.abs(m.goal-m.p)>.78
@@ -129,17 +130,22 @@ function App(){
  const lift=lite?1:Math.max(0,Math.min(1,(m.p-1.08)/.62))
  const sheet=openAmount*openAmount*(3-2*openAmount)
  const root=copy.current.parentElement!
+ if(m.p<=3.5){
  root.style.setProperty('--sheet',String(sheet))
  root.style.setProperty('--lift',String(lift*lift*(3-2*lift)))
  const turn=Math.max(0,Math.min(1,lite?stop-2:m.p-2))
  root.style.setProperty('--page',String(turn*turn*(3-2*turn)))
+ }
  copy.current.style.opacity=String(a)
+ copy.current.style.setProperty("--approach",String((m.p-stop)*(cardStop?0:.075)))
  if(copy.current.inert!==(a<.3))copy.current.inert=a<.3
  progress.current.style.transform='scaleX('+m.p/last+')'
  }
  let dispose:(()=>void)|undefined
  let active=true
- if(!lite)import('./venue').then(({mount})=>{if(active)dispose=mount(stage.current,update,()=>setLite(true))}).catch(()=>setLite(true))
+ const mountScene=()=>import('./venue').then(({mount})=>{if(active)dispose=mount(stage.current,update,()=>setLite(true))}).catch(()=>setLite(true))
+ const startScene=()=>{if(!lite&&active)void mountScene()}
+ const timer=lite?0:window.setTimeout(startScene,300)
  if(lite)m.wake=()=>{if(!m.paused){if(!m.unlocked && m.goal>1){m.goal=1;m.p=1;sync()}m.p=m.goal;update(Math.round(m.p))}}
  let scrollIdle=0
  function settleScroll(){
@@ -147,7 +153,7 @@ function App(){
    m.goal=Math.round(m.goal);m.auto=true;m.wake()
  }
  function scroll(){
- if(m.paused||Math.abs(scrollY-m.written)<.8)return
+ if(m.paused||m.dragging||m.auto||Math.abs(scrollY-m.written)<.8)return
  m.auto=false;m.written=-1;m.goal=Math.min(last,Math.max(0,scrollY/unit));m.wake()
  window.clearTimeout(scrollIdle)
  if(!lite)scrollIdle=window.setTimeout(settleScroll,180)
@@ -161,21 +167,22 @@ function App(){
  m.written=Math.round(m.goal*unit);scrollTo(0,m.written);m.wake()
  }else scroll()
  }
- addEventListener('wheel',stop,{passive:false});let gesture:{x:number,y:number,from:number,span:number,moved:boolean}|null=null
- function begin(e:TouchEvent){
+ addEventListener('wheel',stop,{passive:false});const frame=stage.current.parentElement!;let gesture:{id:number,x:number,y:number,from:number,span:number,moved:boolean}|null=null
+ function begin(e:PointerEvent){
+ if(!e.isPrimary||e.pointerType==="mouse")return
  gesture=null
  window.clearTimeout(scrollIdle)
- if(m.paused||e.touches.length!==1||(e.target as Element).closest('dialog,section,.scratch'))return
- const t=e.touches[0]
- gesture={x:t.clientX,y:t.clientY,from:m.p,span:Math.max(1,stage.current.clientHeight*.38),moved:false}
+ if(m.paused||(e.target as Element).closest('dialog,section,.foil canvas'))return
+ const t=e
+ gesture={id:e.pointerId,x:t.clientX,y:t.clientY,from:m.p,span:Math.max(1,stage.current.clientHeight*.38),moved:false}
  }
- function drag(e:TouchEvent){
+ function drag(e:PointerEvent){
  const g=gesture
- if(!g||e.touches.length!==1||m.paused)return
- const t=e.touches[0],dy=g.y-t.clientY
+ if(!g||g.id!==e.pointerId||m.paused)return
+ const t=e,dy=g.y-t.clientY
  if(!g.moved){
  if(Math.abs(dy)<7||Math.abs(dy)<Math.abs(t.clientX-g.x))return
- g.from=m.p;g.moved=true
+ frame.setPointerCapture(g.id);g.from=m.p;g.moved=true;m.dragging=true
  }
  if(e.cancelable)e.preventDefault()
  const lo=Math.max(0,Math.ceil(g.from-.02)-1),hi=Math.min(last,Math.floor(g.from+.02)+1)
@@ -184,22 +191,30 @@ function App(){
  if(lite){m.goal=Math.min(m.unlocked?last:1,Math.round(m.goal));m.p=m.goal;m.auto=false;sync()}
  m.wake()
  }
- function release(){
- const g=gesture;gesture=null
+ function release(e:PointerEvent){
+ if(!gesture||gesture.id!==e.pointerId||(e.type==="lostpointercapture" && e.target!==frame))return
+ const g=gesture;gesture=null;m.dragging=false
  if(!g?.moved||m.paused||lite)return
  const travel=m.goal-g.from
- m.goal=Math.max(0,Math.min(last,Math.abs(travel)>.37?(travel>0?Math.floor(g.from+.02)+1:Math.ceil(g.from-.02)-1):Math.round(m.goal)))
+ m.goal=Math.max(0,Math.min(last,Math.abs(travel)>.26?(travel>0?Math.floor(g.from+.02)+1:Math.ceil(g.from-.02)-1):Math.round(m.goal)))
  m.auto=true;m.wake()
  }
- addEventListener('touchstart',begin,{passive:true})
- if(!lite)addEventListener('touchmove',drag,{passive:false})
- addEventListener('touchend',release)
- addEventListener('touchcancel',release)
- if(lite)m.wake()
+ addEventListener('pointerdown',begin,{passive:true})
+ addEventListener('pointermove',drag,{passive:false})
+ addEventListener('pointerup',release)
+ addEventListener('pointercancel',release);frame.addEventListener('lostpointercapture',release)
+ if(lite){m.goal=Math.round(m.goal);m.auto=false;m.wake();sync()}
  addEventListener('scroll',scroll,{passive:true})
- return ()=>{active=false;window.clearTimeout(scrollIdle);dispose?.();removeEventListener('wheel',stop);removeEventListener('touchstart',begin);removeEventListener('touchmove',drag);removeEventListener('touchend',release);removeEventListener('touchcancel',release);removeEventListener('scroll',scroll)}
+ return ()=>{active=false;window.clearTimeout(timer);window.clearTimeout(scrollIdle);dispose?.();removeEventListener('wheel',stop);removeEventListener('pointerdown',begin);removeEventListener('pointermove',drag);removeEventListener('pointerup',release);removeEventListener('pointercancel',release);frame.removeEventListener('lostpointercapture',release);m.dragging=false;removeEventListener('scroll',scroll)}
  },[lite])
- useEffect(()=>{if(requested&&(ready||lite))intro(false)},[requested,ready,lite])
+ const opening=cover&&requested&&(ready||lite)
+ useEffect(()=>{
+   if(!opening)return
+   const id=window.setTimeout(()=>intro(false),matchMedia('(prefers-reduced-motion: reduce)').matches?0:320)
+   return ()=>clearTimeout(id)
+ },[opening])
+ 
+ const nextTouch=useRef<number|null>(null)
  function forward(){if(i===1&&!revealed)reveal();else if(i===10)entrance();else travel(Math.min(last,sequence.indexOf(i)+1))}
  const buttons=['Itinerary','Venue','Guest information','RSVP']
  const badge=<span className="badge"><img src={logo} alt="Riya and Rishab"/></span>
@@ -207,22 +222,27 @@ function App(){
  <div className="stage" ref={stage}>{lite&&<><img className="flat" src={'v'+views[i===7||i===8?1:Math.min(i,6)]+'.webp'}/>{!i&&<div className="flatGate"><img src="gate.webp"/><img src="left.webp"/><img src="right.webp"/></div>}</>}</div>
  {delivered&&(i===1||i===7)&&!lite&&<Delivery open={()=>travel(2)}/>}
  <div id="route" aria-hidden="true"/><div className="copy" ref={copy} aria-live="polite">
- {i===1?<Scratch done={revealed} reveal={reveal}/>:(i===7||i===8)?<div className="station invitationPages"><div className="familyPage" inert={i!==7}><Letter/></div><div className="couplePage" inert={i!==8}><div className="pair"><label>Meet the Couple</label><div className="script">Riya &amp; Rishab</div><button className="portraits" aria-label="See the full photograph" onClick={()=>modal('Portrait')}><img src="couple.jpeg" alt="Riya and Rishab walking together"/></button>{badge}<label>#RISHtagotRIYAL</label></div></div></div>:i===6?<div className="station"><div className="script">Reception</div><em>Join us for an evening of laughter, music and dinner as we celebrate our first moments as husband and wife.</em></div>:i===9?<div className="station"><em>As our families come together, we look forward to celebrating with you.</em><label>With blessings from</label>Priti &amp; Satyanarayan Agrawal<br/>Nirmala Devi &amp; Pawan Kumar Agarwal<label>With love</label><div className="script">Riya &amp; Rishab</div><label>Awaiting your presence</label>The Agrawal &amp; Agarwal Families</div>:i===10?<div className="station contact"><div>R S V P</div><em>For help with timings or travel, please get in touch.</em><div className="contactRow">SN Agrawal<br/>+91 98310 12502<div><a href="tel:+919831012502">Call</a><a href="https://wa.me/919831012502" target="_blank" rel="noreferrer">WhatsApp</a></div></div><div className="contactRow">Pankaj Tibrewal<br/>+91 99033 32121<div><a href="tel:+919903332121">Call</a><a href="https://wa.me/919903332121" target="_blank" rel="noreferrer">WhatsApp</a></div></div><button onClick={()=>modal('RSVP')}>Confirm attendance</button></div>:<>
+ {i===1&&<Scratch done={revealed} reveal={reveal}/>}
+ {(i===1||i===7||i===8)?<div className="station invitationPages" aria-hidden={i===1} inert={i===1}><div className="familyPage" inert={i!==7}><Letter/></div><div className="couplePage" inert={i!==8}><div className="pair"><label>Meet the Couple</label><div className="script">Riya &amp; Rishab</div><button className="portraits" aria-label="See the full photograph" onClick={()=>modal('Portrait')}><img src="couple.jpeg" alt="Riya and Rishab walking together"/></button>{badge}<label>#RISHtagotRIYAL</label></div></div></div>:i===6?<div className="station"><div className="script">Reception</div><em>Join us for an evening of laughter, music and dinner as we celebrate our first moments as husband and wife.</em></div>:i===9?<div className="station"><em>As our families come together, we look forward to celebrating with you.</em><label>With blessings from</label>Priti &amp; Satyanarayan Agrawal<br/>Nirmala Devi &amp; Pawan Kumar Agarwal<label>With love</label><div className="script">Riya &amp; Rishab</div><label>Awaiting your presence</label>The Agrawal &amp; Agarwal Families</div>:i===10?<div className="station contact"><div>R S V P</div><em>For help with timings or travel, please get in touch.</em><div className="contactRow">SN Agrawal<br/>+91 98310 12502<div><a href="tel:+919831012502">Call</a><a href="https://wa.me/919831012502" target="_blank" rel="noreferrer">WhatsApp</a></div></div><div className="contactRow">Pankaj Tibrewal<br/>+91 99033 32121<div><a href="tel:+919903332121">Call</a><a href="https://wa.me/919903332121" target="_blank" rel="noreferrer">WhatsApp</a></div></div><button onClick={()=>modal('RSVP')}>Confirm attendance</button></div>:<>
  
+ {i===3&&!lite&&<div className="smokeBubbles" aria-hidden="true">{Array.from({length:18},(_,k)=><i key={k} style={{left:5+(k*37)%88+'%',width:1.9+(k*17)%6+'vmin',animationDelay:-(k*1.79)+'s',animationDuration:6+(k*13)%5+'s'}}/>)}</div>}
  {i===4&&<Garden/>}
- <small key={'time'+i} className="schedule"><Typed value={event?date(i)+(times[i]?' · '+times[i]:''):'Welcome to Kolaghat'}/></small>
+ {event?<div key={'time'+i} className="eventSchedule">
+ <time dateTime={i<4?'2027-01-17':'2027-01-18'}>{date(i)}</time>
+ <span>{times[i]}</span>
+ </div>:<small className="schedule"><Typed value="Welcome to Kolaghat"/></small>}
  <h1 key={i}><Typed value={event?names[i]:venue}/></h1>
  {event&&<p key={"tag"+i}><Typed value={titles[i]}/></p>}
  {event&&<button className="attire" aria-label="Click for Wardrobe" onClick={()=>modal('Attire')}><Hanger/><span>Click for Wardrobe</span></button>}
  {event&&<button className="ticket" onClick={()=>modal('Event')}>{['Carnival ticket','View invitation','Open invitation','Unroll invitation'][i-2]} ✧</button>}
  </>}
  </div>
- {i===2&&!lite&&<div className="petals" aria-hidden="true">{Array.from({length:8},(_,k)=><i key={k} style={{left:(4+k*12)+"%",animationDelay:-k*1.4+"s",animationDuration:7+k%3+"s"}}/>)}</div>}<header><button className="brand" aria-label="Return to entrance" onClick={()=>go(0)}>{badge}</button><Music/><button onClick={()=>modal("Itinerary")}>Events</button><button onClick={()=>modal('Venue')}>Venue</button><button onClick={()=>modal('RSVP')}>RSVP</button><button aria-label="Menu" onClick={()=>modal('Menu')}>☰</button></header>
- <footer><button disabled={!i} aria-label="Previous" onClick={()=>travel(Math.max(0,sequence.indexOf(i)-1))}>↑</button><span id="destination"/><button className="next" onClick={forward}>{!i?'Open gates':i===1&&!revealed?'Reveal dates':i===10?'Go back to entrance':i===1?'Open letter':'Continue'} ↓</button></footer><div className="progress" ref={progress}/>
- {cover&&<section>{badge}<div className="mantra" lang="sa">॥ श्री गणेशाय नमः ॥</div><h1>Riya &amp; Rishab</h1><small>#RISHtagotRIYAL</small><button className="enter" onClick={()=>enter(true)}>{requested&&!ready?"Opening the garden…":"Enter the Celebrations"}</button><button className="direct" onClick={()=>{setLite(true);intro(false);modal('Itinerary')}}>View Invitation Directly</button></section>}
- <dialog ref={dialog} aria-label={panel} className={panel==='Portrait'?'photoDialog':panel==='Attire'?'fashion':panel==='RSVP'?'rsvp':''} onCancel={close}>
+ {i===2&&!lite&&<div className="petals" aria-hidden="true">{Array.from({length:8},(_,k)=><i key={k} style={{left:(4+k*12)+"%",animationDelay:-k*1.4+"s",animationDuration:7+k%3+"s"}}/>)}</div>}<header><button className="brand" aria-label="Return to entrance" onClick={()=>go(0)}>{badge}</button><button onClick={()=>modal("Itinerary")}>Events</button><button onClick={()=>modal('Venue')}>Venue</button><button onClick={()=>modal('RSVP')}>RSVP</button><button aria-label="Menu" onClick={()=>modal('Menu')}>☰</button></header>
+ <footer><button disabled={!i} aria-label="Previous" onClick={()=>travel(Math.max(0,sequence.indexOf(i)-1))}>↑</button><span id="destination"/><div className="journeyActions"><button className="next" onPointerDown={e=>{nextTouch.current=e.pointerType==='touch'?e.pointerId:null}} onPointerCancel={()=>{nextTouch.current=null}} onPointerUp={e=>{if(nextTouch.current===e.pointerId)forward()}} onClick={e=>{if(nextTouch.current===null||!e.detail)forward();nextTouch.current=null}}>{!i?'Open gates':i===1&&!revealed?'Reveal dates':i===10?'Go back to entrance':i===1?'Open letter':'Continue'} ↓</button><Music/></div></footer><div className="progress" ref={progress}/>
+ {cover&&<section className={opening?"opening":""}>{badge}<div className="mantra" lang="sa">॥ श्री गणेशाय नमः ॥</div><h1>Riya &amp; Rishab</h1><small>#RISHtagotRIYAL</small><button className="enter" onClick={()=>enter(true)}>{requested&&!ready&&!lite?"Opening the garden…":"Enter the Celebrations"}</button><button className="direct" onClick={()=>{setLite(true);enter(true);intro(false);modal('Itinerary')}}>View Invitation Directly</button></section>}
+ <dialog ref={dialog} aria-label={panel} className={panel==='Portrait'?'photoDialog':panel==='Attire'?'fashion':panel==='RSVP'?'rsvp':''} onClick={e=>{if(panel==='Portrait'&&e.target===e.currentTarget)close()}} onCancel={close}>
  <button className="close" aria-label="Close" onClick={close}>×</button>
- {panel==='Portrait'?<img className="portraitFull" src="couple.jpeg" alt="Riya and Rishab walking together"/>:panel==='Menu'?<><h2>Explore</h2>{buttons.map(b=><button className="row" key={b} onClick={()=>modal(b)}>{b}</button>)}<button className="row" onClick={()=>{setLite(!lite);close()}}>{lite?'Enable motion':'Reduce motion'}</button></>:panel==='Attire'?<Look i={selected}/>:panel==='RSVP'?<Reply/>:panel==='Itinerary'?<><h2>Our celebrations</h2>{events.map(j=><div key={j} className="entry"><button onClick={()=>go(j)}>{names[j]} ↗</button><p>{titles[j]} · {date(j)} {times[j]}</p>{code[j]}</div>)}<button onClick={()=>modal('Venue')}>Venue</button><button onClick={()=>modal('RSVP')}>RSVP</button></>:panel==='Venue'?<><h2>{venue}</h2><img src="photo30.webp" alt="The resort lawn"/><p>Kolaghat, West Bengal</p><a href={link} target="_blank" rel="noreferrer">Get directions ↗</a></>:panel==='Event'?<><h2>{titles[selected]}</h2><p>{names[selected]} · {date(selected)}<br/>{times[selected]||'Time to be confirmed'}</p><small>Dress code</small><p>{code[selected]}</p><button onClick={()=>modal('Attire',selected)}>View outfits</button></>:panel==='Guest information'?<><h2>For our guests</h2><p>Join us at {venue}, Kolaghat, on 17 and 18 January 2027. See Events for ceremony times.</p><p>Please include your family size and select each celebration you’ll join when you RSVP.</p><button onClick={()=>modal('RSVP')}>RSVP</button></>:null}
+ {panel==='Portrait'?<><img className="portraitFull" src="couple.jpeg" alt="Riya and Rishab walking together"/><button className="photoContinue" onClick={forward}>Continue ↓</button></>:panel==='Menu'?<><h2>Explore</h2>{buttons.map(b=><button className="row" key={b} onClick={()=>modal(b)}>{b}</button>)}<button className="row" onClick={()=>{setLite(!lite);close()}}>{lite?'Enable motion':'Reduce motion'}</button></>:panel==='Attire'?<Look i={selected}/>:panel==='RSVP'?<Reply/>:panel==='Itinerary'?<><h2>Our celebrations</h2>{events.map(j=><div key={j} className="entry"><button onClick={()=>go(j)}>{names[j]} ↗</button><p>{titles[j]} · {date(j)} {times[j]}</p>{code[j]}</div>)}<button onClick={()=>modal('Venue')}>Venue</button><button onClick={()=>modal('RSVP')}>RSVP</button></>:panel==='Venue'?<><h2>{venue}</h2><img src="photo30.webp" alt="The resort lawn"/><p>Kolaghat, West Bengal</p><a href={link} target="_blank" rel="noreferrer">Get directions ↗</a></>:panel==='Event'?<><h2>{titles[selected]}</h2><p>{names[selected]} · {date(selected)}<br/>{times[selected]||'Time to be confirmed'}</p><small>Dress code</small><p>{code[selected]}</p><button onClick={()=>modal('Attire',selected)}>View outfits</button></>:panel==='Guest information'?<><h2>For our guests</h2><p>Join us at {venue}, Kolaghat, on 17 and 18 January 2027. See Events for ceremony times.</p><p>Please include your family size and select each celebration you’ll join when you RSVP.</p><button onClick={()=>modal('RSVP')}>RSVP</button></>:null}
  </dialog></main>
 }
 history.scrollRestoration='manual';scrollTo(0,0)
@@ -235,18 +255,18 @@ createRoot(document.getElementById('root')!).render(<App/>)
 
 
 function Typed({value,delay=0,letters=Array.from(value)}:{value:string,delay?:number,letters?:string[]}){
- return <span aria-label={value} className="typed">{letters.map((c,k)=><span aria-hidden key={k} style={{animationDelay:delay+k*17+'ms'}}>{c}</span>)}</span>
+ return <span aria-label={value} className="typed">{letters.map((c,k)=><span aria-hidden key={k} style={{animationDelay:delay+k*12+'ms'}}>{c}</span>)}</span>
 }
 function Letter(){
  const lines=['॥ श्री गणेशाय नमः ॥','We invite you to join us in celebrating the wedding of','Riya','Granddaughter of','Savitri Devi & Late Lakhi Prasad Agrawal','Daughter of','Priti & Satyanarayan Agrawal','and','Rishab','Grandson of','Late Naulakhi Devi & Late Dayachand Agarwal','Son of','Nirmala Devi & Pawan Kumar Agarwal']
- let delay=400
+ let delay=190
  return <div className="invitation">{lines.map((value,i)=>{
    const letters=i===0?['॥',' ','श्री',' ','ग','णे','शा','य',' ','न','मः',' ','॥']:Array.from(value)
    const start=delay
-   delay+=letters.length*17+90
+   delay+=letters.length*8+32
    return <div key={value} className={[2,8].includes(i)?'script':[3,5,9,11].includes(i)?'relation':''} lang={i===0?'sa':undefined}>
-     {i===0&&<img className="invitationGanesh" src="/ganesh.webp" alt=""/>}
-     <Typed value={value} letters={letters} delay={start}/>
+     {i===0&&<img className="invitationGanesh" src="ganesh-line.svg" alt="Shri Ganesh"/>}
+     <span className="letterLine" style={{animationDelay:start+"ms",animationDuration:letters.length*8+"ms",animationTimingFunction:"steps("+letters.length+",end)"}}>{value}</span>
    </div>
  })}</div>
 }
@@ -278,7 +298,11 @@ function Garden(){
  }
  const id=setInterval(chime,2400);return ()=>clearInterval(id)
  },[])
- return <div className="gardenMotion" aria-hidden><img src="bell.webp" className="chime" alt=""/>{[0,1].map(k=><div className={"dance d"+k} key={k}><img src="fan.webp" alt=""/><img src="body.webp" alt=""/></div>)}</div>
+ return null
 }
+
+
+
+
 
 
