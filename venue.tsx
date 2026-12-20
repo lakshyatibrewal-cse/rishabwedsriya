@@ -55,11 +55,11 @@ export function mount(el:HTMLElement,update:(i:number)=>void,fail:()=>void){
    glow+=exp(-dot(hit,hit)*1.25);
    float lens=exp(-length(vec2(x-.17,p.y-.128))*62.);
    float pool=exp(-r*r*1.3-pow(abs(p.y-.76)*28.,2.));
-   energy+=beam+2.8*lens+.36*pool;
+   energy+=.032*beam+.48*lens+.05*pool;
  }
  float lettering=1.-smoothstep(.026,.073,abs(p.y-.491));
  float exposure=energy/(1.+.48*energy);
- base=base*(1.+1.85*min(1.,glow))+vec3(1.,.84,.57)*(exposure*(1.-.87*lettering)+.068*min(1.,glow));
+ base=base*(1.+0.6*min(1.,glow))+vec3(1.,.84,.57)*(exposure*(1.-.87*lettering)+.024*min(1.,glow));
  return base;
  }
  `
@@ -93,40 +93,17 @@ export function mount(el:HTMLElement,update:(i:number)=>void,fail:()=>void){
  // Each scenic wall has a fixed walk-through opening. The next garden is visible
  // through that opening long before the current wall passes behind the viewer.
  const horizons=[.59,.43,.326,.40,.36]
- // A perspective-matched relief mesh keeps the marble corner in front of the back bar.
- // The front edge runs from the near corner toward -X and -Z along the left curtain.
- const stageMesh=new T.PlaneGeometry(1,1,144,96)
- function fitCounter(width:number,height:number){
- const pos=stageMesh.attributes.position,uv=stageMesh.attributes.uv
- const smooth=T.MathUtils.smoothstep
- for(let j=0;j<=96;j++)for(let k=0;k<=144;k++){
- const n=j*145+k
- const x=k===0?-46:k===144?46:width*((k-1)/142-.5)
- const y=j===0?22:j===96?-22:height*(1-(j-1)/94-horizons[2])
- const u=x/width+.5,v=1-horizons[2]-y/height
- const edge=smooth(u,.008,.045)*(1-smooth(u,.32,.36))
- const top=.57+.09*u
- const base=.84-.51*Math.abs(u-.22)
- const mask=edge*smooth(v,top-.06,top)*(1-smooth(v,base,base+.05))
- const depth=mask*Math.min(1.18,width*(.055+.63*Math.min(u,.22)-.72*Math.max(0,u-.22)))
- const t=1-depth/8
- pos.setXYZ(n,(x*t+0)/92,y*t/44,depth)
- uv.setXY(n,x/92+.5,y/44+.5)
- }
- pos.needsUpdate=uv.needsUpdate=true
- stageMesh.computeBoundingSphere()
- }
  const walls=route.map((key,i)=>{
  const z=19+i*10
  const wall=place(i===3?'grove':'v'+key,i===0?0:i===1?1.85:i===2?xAt(31):i===3?xAt(41):xAt(z),1.48,z,92,44,0)
- if(i===2)wall.geometry=stageMesh
+ 
  const scale={value:new T.Vector2()}
  const portal=i!==4
  wall.material.transparent=portal
  wall.material.alphaTest=0
  wall.material.forceSinglePass=true
  wall.renderOrder=20-i
- const r=.56
+ const r=i<2?.75:.56
  const reach="7.8"
  wall.material.customProgramCacheKey=()=>String(i)
  wall.material.onBeforeCompile=shader=>{
@@ -275,7 +252,7 @@ export function mount(el:HTMLElement,update:(i:number)=>void,fail:()=>void){
  const ratio=w/h
  const width=index===2||index===3?ratio*8.12:Math.max(4.35,ratio*8.3)
  const height=index===2?Math.max(5.65,Math.min(7.85,ratio*7.9)):Math.min(9,Math.max(5.25,ratio*8.65))
- if(index===2)fitCounter(width,height)
+ 
  scale.value.set(1/width,1/height)
  })
  wake()
@@ -285,10 +262,27 @@ export function mount(el:HTMLElement,update:(i:number)=>void,fail:()=>void){
  const dt=last?Math.min(.1,(time-last)*.001):.016;last=time
  if(!m.unlocked&&m.goal>1){m.goal=1;m.auto=true}
  const gap=m.goal-m.p
- const rate=m.dragging?10:mobile?2.2:m.auto?Math.min(1.42,.84+Math.max(0,Math.abs(gap)-1)*.23):.86
+ const gatePace=1-smooth(Math.abs(m.p-4),1.0,1.27)
+ const rate=m.dragging?10:mobile?2.2-.78*gatePace:m.auto?Math.min(1.42,.84+Math.max(0,Math.abs(gap)-1)*.23):.86
  const step=m.dragging?Math.abs(gap)*(1-Math.exp(-38*dt)):rate*dt*Math.tanh(Math.abs(gap)*(mobile?21:m.auto?11:13)/rate)
  let p=Math.abs(gap)<.00012?m.goal:m.p+Math.sign(gap)*Math.min(step,Math.abs(gap))
  const z=distance(p)
+ const turn=.195*smooth(z,11.5,14)*(xAt(z+2)-xAt(z))
+ // Fit the next bay to both edges of the frustum through each bend.
+ // Floor and backdrop share a UV scale so the seam stays registered.
+ const half=camera.aspect*.5
+ for(const i of [1,2]){
+   const {wall,scale}=walls[i],d=-wall.position.z-z
+   const offset=xAt(z)-wall.position.x
+   const left=offset+d*(turn-half)/Math.max(.1,1+half*turn)
+   const right=offset+d*(turn+half)/Math.max(.1,1-half*turn)
+   const nominal=i===1?Math.max(4.35,camera.aspect*8.3):camera.aspect*8.12
+   const fit=2.015*Math.max(Math.abs(left),Math.abs(right))
+   const width=Math.max(nominal,fit)
+   scale.value.x=1/width
+ }
+ const night=smooth(p,4.22,4.85)*(1-smooth(p,5.2,5.83))
+ el.style.setProperty('--night',String(night))
  const nearest=19+10*Math.max(0,Math.floor((z-19)/10)+1)
  const farWall=nearest+(nearest-z<8.2?10:0)
  let ok=request('road0');if(!request('photo30'))ok=false;if(!request('road1'))ok=false
@@ -323,6 +317,12 @@ export function mount(el:HTMLElement,update:(i:number)=>void,fail:()=>void){
  const drift=garden*.021*Math.sin(clock.value*.61)
  camera.position.set(xAt(z)+drift,1.48,-z-.06*garden*(1-Math.cos(clock.value*.68)))
  camera.lookAt(xAt(z)+drift+.39*smooth(z,11.5,14)*(xAt(z+2)-xAt(z)),1.48,-z-2)
+ // Both pieces share the same depth relative to the Sangeet wall.
+ if(Math.abs(p-5)<.38){
+   const depth=1.1
+   const scale=(8-depth)/(-walls[2].wall.position.z-z-depth)
+   el.parentElement!.style.setProperty('--scene-scale',String(scale))
+ }
  // Keep the invitation responsive while the camera covers the short letter passage.
  if(!mobile||p<=1||p>=3||time-lastScene>=32||p===m.goal||!initialized){
    gl.render(world,camera);lastScene=time
@@ -340,7 +340,7 @@ export function mount(el:HTMLElement,update:(i:number)=>void,fail:()=>void){
  observer.observe(el)
  document.addEventListener('visibilitychange',wake)
  gl.domElement.addEventListener('webglcontextlost',fail)
- return ()=>{dead=true;cancelAnimationFrame(id);observer.disconnect();document.removeEventListener('visibilitychange',wake);placements.forEach(a=>a.obj.material.dispose());birds.dispose();stageMesh.dispose();quad.dispose();floors.forEach(o=>{o.geometry.dispose();o.material.dispose()});maps.forEach(t=>t.dispose());gl.dispose();gl.domElement.remove();el.classList.remove('ready')}
+ return ()=>{dead=true;cancelAnimationFrame(id);observer.disconnect();document.removeEventListener('visibilitychange',wake);placements.forEach(a=>a.obj.material.dispose());birds.dispose();quad.dispose();floors.forEach(o=>{o.geometry.dispose();o.material.dispose()});maps.forEach(t=>t.dispose());gl.dispose();gl.domElement.remove();el.classList.remove('ready')}
 }
 
 
