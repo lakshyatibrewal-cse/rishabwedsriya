@@ -208,6 +208,8 @@ dialog img.portraitFull{width:100%;max-height:73dvh;object-fit:contain}
 .station.pair .badge{height:min(15vw,8dvh);width:min(15vw,8dvh)}
 .pair label{margin:.8dvh 0}
 .contact em{margin:1dvh 0}
+.station.contact > :first-child{margin-top:auto}
+.station.contact > button{margin-top:auto;flex-shrink:0}
 .contact .contactRow{padding:1.25dvh 0;margin:0}
 .contact .contactRow+.contactRow{border-top:none;margin-bottom:1.5dvh}
 .contact .contactRow a{margin-top:.6dvh}
