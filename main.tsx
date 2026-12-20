@@ -35,7 +35,7 @@ function Music(){
    document.addEventListener('keydown',unlock,true)
    return ()=>{document.removeEventListener('click',unlock,true);document.removeEventListener('keydown',unlock,true);song.pause();void audio?.close();audio=undefined}
  },[])
- return <><audio ref={track} src="music.mp3" loop autoPlay playsInline onPlaying={()=>set(true)} onPause={()=>set(false)}/><button aria-label="Music" aria-pressed={on} className="circle" onClick={()=>{
+ return <><audio ref={track} src="music.mp3?v=tum-prem-ho" loop autoPlay playsInline onPlaying={()=>set(true)} onPause={()=>set(false)}/><button aria-label="Music" aria-pressed={on} className="circle" onClick={()=>{
  enabled.current=track.current.paused
  if(enabled.current)start()
  else{track.current.pause();void audio?.close();audio=undefined}
