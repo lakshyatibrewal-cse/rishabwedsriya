@@ -74,7 +74,7 @@ function Reply(){
  <a href={guestForm} target="_blank" rel="noopener noreferrer">Open in Google Forms ↗</a>
  </form>
 }
-const times=['','','1 p.m. onwards','5 p.m. onwards','9:30 a.m. onwards','5:00 p.m. onwards']
+const times=['','','11:30 a.m. onwards','5 p.m. onwards','9:30 a.m. onwards','5:00 p.m. onwards']
 const venue='Rupasi Rupnarayan Kuthi'
 const events=[2,3,4,5]
 const link='https://maps.app.goo.gl/EtJ4a8N6BcumxEgM7?g_st=aw'
