@@ -52,12 +52,22 @@ function Music(){
  }}>{on?'Ⅱ':'♫'}</button></>
 }
 
-const guestForm='https://docs.google.com/forms/d/e/1FAIpQLSfi-VVlyd_LZt3CSEWe2WW5VYOldA0552UajIWRhNPjB9Y0kw/viewform'
 const options=['Carnival — 17 January 2027','Sangeet — 17 January 2027','Haldi — 18 January 2027','Wedding — 18 January 2027','All of the above']
 function Reply(){
  const [chosen,check]=useState<number[]>([])
- const [sent,pending]=useState(false)
- return <form className="reply" action={guestForm.replace('/viewform','/formResponse')} method="post" target="_blank" rel="noopener noreferrer" onSubmit={()=>pending(true)} onChange={()=>pending(false)}>
+ const [status,setStatus]=useState<'ready'|'sending'|'done'|'error'>('ready')
+ if(status==='done')return <div className="reply" role="status"><h2>Thank you!</h2><p>Your RSVP has been recorded.</p></div>
+ return <form className="reply" onSubmit={async e=>{
+   e.preventDefault()
+   if(status==='sending')return
+   const entries=Array.from(new FormData(e.currentTarget).entries())
+   setStatus('sending')
+   try{
+     const response=await fetch('/api/rsvp',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(entries)})
+     const confirmed=response.ok && (await response.json()).confirmed===true
+     setStatus(confirmed?'done':'error')
+   }catch{setStatus('error')}
+ }}>
  <h2>RSVP</h2><p>We’d love to celebrate with you!<br/>Please let us know which events you’ll join.</p>
  <div className="rule">◆</div>
  <fieldset><legend>Guest information</legend>
@@ -69,9 +79,8 @@ function Reply(){
  <p>Select all that apply.</p>
  {options.map((title,j)=><label key={j} className="choice"><input type="checkbox" name="entry.1125689193" value={title} checked={chosen.includes(j)} onChange={e=>check(e.target.checked?(j===4?[4]:[...chosen.filter(k=>k!==4),j]):chosen.filter(k=>k!==j))}/>{j===4?title:names[j+2]+" — "+date(j+2)}</label>)}
  </fieldset>
- <button type="submit" disabled={sent}>Submit RSVP</button>
- {sent&&<div role="status">Check the Google Forms tab for confirmation. <button type="button" onClick={()=>pending(false)}>Enable retry</button></div>}
- <a href={guestForm} target="_blank" rel="noopener noreferrer">Open in Google Forms ↗</a>
+ <button type="submit" disabled={status==='sending'}>{status==='sending'?'Sending RSVP...':'Submit RSVP'}</button>
+ {status==='error'&&<p role="alert">We couldn't confirm your RSVP. Please contact Pawan Agarwal at +91 93041 06385.</p>}
  </form>
 }
 const times=['','','11:30 a.m. onwards','5 p.m. onwards','9:30 a.m. onwards','5:00 p.m. onwards']
