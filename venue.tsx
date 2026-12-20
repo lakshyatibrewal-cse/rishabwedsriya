@@ -32,7 +32,6 @@ export function mount(el:HTMLElement,update:(i:number)=>void,fail:()=>void){
  const quad=new T.PlaneGeometry()
  let lastScene=0,last=0,id=0,dead=false,initialized=false,slow=0
  const mobile=matchMedia('(pointer:coarse)').matches||innerWidth<760
- const reduced=matchMedia('(prefers-reduced-motion:reduce)')
  const clock={value:0},lights={value:0}
  const birds=flock(world)
  const disco=`
@@ -71,10 +70,10 @@ export function mount(el:HTMLElement,update:(i:number)=>void,fail:()=>void){
  if(maps.has(key))return true
  if(!loading.has(key)){
  loading.add(key)
- const timeout=window.setTimeout(()=>{if(!dead&&loading.has(key))fail()},10000)
+
  const src=key+'.webp'
  loader.load((window as any).localArt?.[src]||src,t=>{
- clearTimeout(timeout);if(dead){t.dispose();return}
+ if(dead){t.dispose();return}
  t.colorSpace=T.SRGBColorSpace
  t.wrapS=t.wrapT=T.MirroredRepeatWrapping
  t.anisotropy=key.startsWith('road')||key.startsWith('v')?Math.min(mobile?2:8,gl.capabilities.getMaxAnisotropy()):1
@@ -257,6 +256,7 @@ export function mount(el:HTMLElement,update:(i:number)=>void,fail:()=>void){
  })
  wake()
  }
+ const portalPoint=new T.Vector3()
  function draw(time:number){
  id=0;if(dead||m.paused||document.hidden)return
  const dt=last?Math.min(.1,(time-last)*.001):.016;last=time
@@ -308,9 +308,9 @@ export function mount(el:HTMLElement,update:(i:number)=>void,fail:()=>void){
  })
  const angle=smooth(z,.7,6.6)*Math.PI/2
  doors[0].rotation.y=angle;doors[1].rotation.y=-angle
- const garden=reduced.matches?0:1-smooth(Math.abs(p-6),.02,.48)
+ const garden=1-smooth(Math.abs(p-6),.02,.48)
  clock.value=garden>0?clock.value+dt*garden:0
- const stageLight=reduced.matches?0:1-smooth(Math.abs(p-5),.04,.65)
+ const stageLight=1-smooth(Math.abs(p-5),.04,.65)
  lights.value=stageLight?lights.value+dt*stageLight:0
  const {wall,scale}=walls[3]
  birds.draw(maps.get('v3'),wall.visible,1/scale.value.x,1/scale.value.y,wall.position.x,clock.value)
@@ -318,10 +318,20 @@ export function mount(el:HTMLElement,update:(i:number)=>void,fail:()=>void){
  camera.position.set(xAt(z)+drift,1.48,-z-.06*garden*(1-Math.cos(clock.value*.68)))
  camera.lookAt(xAt(z)+drift+.39*smooth(z,11.5,14)*(xAt(z+2)-xAt(z)),1.48,-z-2)
  // Both pieces share the same depth relative to the Sangeet wall.
- if(Math.abs(p-5)<.38){
+ if(p>=4 && p<5.65){
    const depth=1.1
    const scale=(8-depth)/(-walls[2].wall.position.z-z-depth)
-   el.parentElement!.style.setProperty('--scene-scale',String(scale))
+   const root=el.parentElement!
+   root.style.setProperty('--scene-scale',String(scale))
+   const gateDepth=29-z
+   if(gateDepth>.12){
+     camera.updateMatrixWorld()
+     portalPoint.set(0,1.43,-29).project(camera)
+     const radius=.56*el.clientHeight/gateDepth
+     const x=(portalPoint.x+1)*el.clientWidth/2
+     const y=(1-portalPoint.y)*el.clientHeight/2
+     root.style.setProperty('--portal-clip','inset('+(y-radius)+'px '+(el.clientWidth-x-radius)+'px -100% '+(x-radius)+'px round '+radius+'px '+radius+'px 0 0)')
+   }else root.style.setProperty('--portal-clip','none')
  }
  // Keep the invitation responsive while the camera covers the short letter passage.
  if(!mobile||p<=1||p>=3||time-lastScene>=32||p===m.goal||!initialized){
@@ -329,7 +339,7 @@ export function mount(el:HTMLElement,update:(i:number)=>void,fail:()=>void){
  }
  m.p=p
  if(!m.dragging&&m.auto&&m.goal===p){m.auto=false;sync()}
- if(!initialized){el.classList.add('ready');initialized=true}
+ if(!initialized){el.classList.add('ready');initialized=true;for(const key of ['v2','grove','v3','f1'])request(key)}
  if(!(garden||stageLight)||gap!==0||!last)update(Math.round(p))
  if(dt>.034&&gap!==0)slow++;else slow=Math.max(0,slow-1)
  if(slow>24&&maxPixels>550000){maxPixels=Math.max(550000,Math.round(maxPixels*.72));slow=0;resize()}

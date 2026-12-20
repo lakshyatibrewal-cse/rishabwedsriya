@@ -9,7 +9,7 @@ dialog{color:#693432;background:#fff5e4;border:4px double #bd9249;text-align:cen
 .flat{width:100%;height:100%;object-fit:cover}.flatGate{position:absolute;top:50%;left:50%;width:min(100%,125vh);transform:translate(-45%,-50%)}.flatGate img{width:100%}.flatGate img+img{position:absolute;left:21%;top:46%;width:24.2%}.flatGate img:last-child{left:45%}
 @media(max-width:650px){header{gap:3px;left:2%;right:2%}header button,footer button{padding:7px 9px;font-size:11px}.badge{width:42px;height:42px}.copy h1{font-size:min(13vw,7vh)}.c0 h1{font-size:10vw}.copy{top:13%}footer span,small{letter-spacing:1px;font-size:10px}.flat{object-fit:contain}.final{width:88%;padding:16px}.final p{font-size:16px}.final .badge{width:60px;height:60px}.stage:after{background:linear-gradient(var(--paper) 0%,var(--paper) 21%,transparent 41%,transparent 82%,#251009dd)}}
 @media(max-height:600px){section{gap:4px}.copy{top:60px}.copy h1,section h1{font-size:36px;margin:2px}.copy p{font-size:16px}.final{padding:5px;border-radius:10px;display:block}.final .badge{display:none}.final br{line-height:1}.badge{height:40px;width:40px}.enter{margin:0}.ticket{padding:4px 12px}section .badge{margin:0}}
-@media(prefers-reduced-motion:reduce){}
+
 section small,.final small{text-transform:none}
 @property --paper{syntax:"<color>";inherits:true;initial-value:#fff1dc}
 main{transition:--paper .42s}
@@ -41,7 +41,7 @@ section{animation:arrive .35s ease both}
 @media(max-width:650px){.copy{top:10%}.copy h1{margin:3px auto}.attire{font-size:16px}.copy p{margin-bottom:2px}.ticket{min-height:32px;padding:6px 12px}}
 @media(max-height:650px){.copy{top:54px}.attire{min-height:24px;margin:1px auto;font-size:15px}.ticket{min-height:26px;padding:3px 8px}}
 @media(max-height:450px){.copy{top:46px}.copy h1{font-size:28px}.copy .attire,.copy .ticket{background:#fffae8;color:#612822;text-shadow:none;border-radius:12px}.fashion{border-radius:16px}.fashion .close{top:4px;right:4px}}
-@media(prefers-reduced-motion:reduce){section,.stage canvas{animation:none}}.fashion .close{right:14px;top:42px}@media(max-width:350px){.fashion .close{right:8px;top:45px}}
+.fashion .close{right:14px;top:42px}@media(max-width:350px){.fashion .close{right:8px;top:45px}}
 
 .fashion{background:#fcf8ef;max-width:440px;border-radius:32px;padding:0}
 .fashion .close{top:12px;right:12px}
@@ -114,7 +114,7 @@ dialog.rsvp{padding:0;width:min(94vw,465px);background:#fffcf6;color:#284969;bor
 @keyframes floatPetal{0%{opacity:0;transform:translateY(0)}12%,80%{opacity:1}45%{transform:translate(22px,26vh) rotate(185deg)}100%{opacity:0;transform:translate(-12px,62vh) rotate(440deg)}}
 @media(max-width:540px){.c7 .copy .blessings p{font-size:clamp(15px,4.65vw,21px)}.c7 .copy .blessings h1{font-size:12vw}.c7 .stage:after{background:linear-gradient(#fff3e1,#fff3e1f7 34%,transparent 50%,transparent 82%,#24130de8)}}
 @media(max-height:520px){.c7 .copy .blessings h1{font-size:32px;margin:0}.c7 .copy .blessings p{font-size:15px;margin:0}.c7 .stage:after{background:linear-gradient(#fff3e1 36%,transparent 68%,#24130de8)}.scratch{width:245px}}
-@media(prefers-reduced-motion:reduce){.petals{display:none}}
+
 
 button{touch-action:manipulation}.c7 .copy .blessings p{font-weight:500}.c7 .copy .blessings h1{font-family:"Great Vibes",cursive}.c7 .stage:after{background:linear-gradient(#fff3e1 0%,#fff3e1f7 32%,transparent 51%,transparent 80%,#24130de8)}@media(max-height:600px){.c7 .copy .blessings h1{font-size:34px;margin:0}.c7 .copy .blessings p{font-size:15px}}
 .typed>span{animation:ink .01s step-end backwards}@keyframes ink{from{opacity:0}}
@@ -145,7 +145,7 @@ main .copy small.schedule{font:500 clamp(14px,3.9vw,21px)/1.2 "Cormorant Garamon
 .delivery i{position:absolute;width:13px;height:18px;border-radius:80% 15% 70% 35%;background:linear-gradient(50deg,#840926,#ff536c);animation:rose 4s linear both}
 @keyframes rose{from{transform:translateY(-30px)}50%{transform:translate(8vw,50vh) rotate(270deg) rotateY(130deg)}to{transform:translateY(105vh) rotate(480deg)}}
 .lite *,.lite .typed>span{animation:none!important}
-@media(prefers-reduced-motion:reduce){.typed>span,.letter,.gardenMotion img,.dj img{animation:none}.delivery{display:none}}
+
 
 
 main{height:100dvh}
@@ -185,7 +185,7 @@ dialog img.portraitFull{width:100%;max-height:73dvh;object-fit:contain}
 .d1 img{animation-delay:-1s}
 @keyframes spread{0%,100%{transform:scale(.27,.77)}38%,74%{transform:scale(1)}}
 @keyframes sway{from{transform:rotate(-7deg)}to{transform:rotate(7deg) translateY(-3%)}}
-@media(prefers-reduced-motion:reduce){.station,.dance,.dance img,.mirror{animation:none}}
+
 @media(max-height:550px){.station{height:73dvh;width:min(92vw,93dvh);padding:2dvh 8dvh}.station.invitationPages{font-size:2.55dvh}.station .script{font-size:4.5dvh}.portraits span{background-size:auto,440% auto}.station .portraits{width:55%}}
 .dance{width:min(22vw,12dvh);right:2%;bottom:30%}
 .dance.d1{left:3%;bottom:34%;width:min(21vw,11dvh)}
@@ -226,7 +226,7 @@ dialog img.portraitFull{width:100%;max-height:73dvh;object-fit:contain}
 .showtime .neon{left:40%;font-size:min(4.86vw,4.25dvh)}
 .c3 .showtime:after{content:"";position:absolute;inset:0;background:linear-gradient(117deg,transparent 44%,#ffe2a94f 50%,transparent 56%) 0 0/250% 100%;mask-image:linear-gradient(#0000 12%,#000 19%,#000 27%,#0000 34%);animation:sheen 6s linear infinite}
 @keyframes sheen{to{background-position:170% 0}}
-@media(prefers-reduced-motion:reduce){.showtime:after{display:none}}
+
 
 .invitationGanesh{display:block;margin:0 auto .4dvh;height:min(8dvh,64px);mix-blend-mode:multiply}
 .station .portraits{border-radius:5px}
@@ -296,7 +296,7 @@ dialog.photoDialog[open]{display:grid;place-items:center}
 dialog.photoDialog .portraitFull{max-width:100vw;max-height:calc(100dvh - 96px);object-fit:contain}
 .photoDialog .close{top:max(4px,env(safe-area-inset-top));width:44px;height:44px}
 @media(pointer:coarse){.stage,.copy{touch-action:pan-x pinch-zoom}.portraits img{pointer-events:none}}
-@media(prefers-reduced-motion:no-preference){.lite.c4 .flat{animation:gardenDrift 9s ease-in-out infinite alternate}}
+.lite.c4 .flat{animation:gardenDrift 9s ease-in-out infinite alternate}
 @keyframes gardenDrift{to{transform:scale(1.025) translateX(-.4%)}}
 .stage,.copy,.delivery{touch-action:pinch-zoom}
 .copy .scratch{touch-action:pinch-zoom}
@@ -306,7 +306,7 @@ dialog.photoDialog .portraitFull{max-width:100vw;max-height:calc(100dvh - 96px);
 @keyframes closePortrait{to{opacity:0;transform:scale(.92);visibility:hidden}}
 .photoContinue{position:absolute;bottom:max(6px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%)}
 dialog.photoDialog .portraitFull{max-height:calc(100dvh - 128px)}
-@media(prefers-reduced-motion:reduce){.copy.leavingCouple .invitationPages{visibility:hidden}}
+
 @media(max-width:560px){
  header .brand{position:absolute;left:50%;top:50%;margin:0;transform:translate(-50%,-50%);padding:0}
  header button:nth-of-type(4){margin-left:auto}
@@ -318,15 +318,15 @@ dialog.photoDialog .portraitFull{max-height:calc(100dvh - 128px)}
  header .brand .badge{width:34px;height:34px}
 }
 section .badge,.pair .badge{align-self:center;margin-inline:auto}
-@media(prefers-reduced-motion:no-preference){
+
  .copy>.station:not(.invitationPages),.copy>.scratch,.copy>h1,.copy>p{scale:calc(1 + var(--approach,0))}
  dialog[open]{animation:appearSoft .24s ease-out both}
  dialog[open]::backdrop{animation:appearSoft .24s ease-out both}
  .stage canvas{animation:appearSoft .42s ease-out both}
  .copy.leavingCouple .invitationPages{animation:closePortrait .19s ease-out forwards}
  @keyframes appearSoft{from{opacity:0}to{opacity:1}}
-}
-@media(prefers-reduced-motion:reduce){.copy.leavingCouple .invitationPages{visibility:hidden}}
+
+
 header button:nth-of-type(5){order:-2}
 header button:nth-of-type(2){order:-1;font-size:inherit}
 header button:nth-of-type(3){margin-left:auto}
@@ -349,19 +349,19 @@ main .eventSchedule+h1{margin-top:0;margin-bottom:5px;line-height:1.02}
 main .eventSchedule~p{margin:0 auto 8px;line-height:1.12}
 @media(max-height:670px){.eventSchedule{margin:0 auto 7px;gap:3px;font-size:16px}.eventSchedule>span{font-size:14px}main .eventSchedule+h1{font-size:clamp(25px,7.7vw,33px)!important;margin-bottom:3px}main .eventSchedule~p{font-size:18px;margin-bottom:5px}}
 @media(max-height:485px){.eventSchedule{display:flex;align-items:center;justify-content:center;gap:14px;margin-bottom:4px}.eventSchedule>span:after{display:none}.eventSchedule>span:before{width:12px}}
-@media(prefers-reduced-motion:no-preference){.eventSchedule{animation:appearSoft .3s ease-out both}}
+.eventSchedule{animation:appearSoft .3s ease-out both}
 .c1 .station.invitationPages{position:fixed;left:50%;top:50%;translate:-50% -50%;visibility:hidden;pointer-events:none}
 .letterLine{display:block;width:fit-content;max-width:100%;margin-inline:auto;animation-name:letterInk;animation-fill-mode:backwards}
 .c1 .letterLine{animation-play-state:paused}
 @keyframes letterInk{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
-@media(prefers-reduced-motion:reduce){.letterLine{animation:none}}
+
 .delivery>img{will-change:transform}
 @media(pointer:coarse){.delivery i:nth-child(even){display:none}}
 main>section{background-color:#fff4e3;isolation:isolate;z-index:20;animation:none;opacity:1;transition:opacity .3s ease-in-out}
 main>section.opening{opacity:0;pointer-events:none}
 main>.stage canvas{animation:none}
 main:has(>section:not(.opening))>:is(.copy,header,footer,.progress,#route){visibility:hidden}
-@media(prefers-reduced-motion:reduce){main>section{transition:none}}
+
 
 main:not(.lite) .stage:before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(#06091ef7,#090f29e8 16%,#10072785 28%,transparent 40%,transparent 74%,#200310df);opacity:var(--night,0)}
 main:not(.lite):is(.c2,.c3,.c4) .stage:after{background:linear-gradient(#fff3df,#fff3dff7 19%,#fff1dbbc 27%,transparent 41%,transparent 77%,#21140bed);opacity:calc(1 - var(--night,0))}
@@ -382,7 +382,7 @@ dialog.weddingScroll{width:min(96vw,500px);max-width:none;padding:45px 16px 22px
 .bottomRoll{--end:100%;--start:9px;box-shadow:0 -4px 8px #6e391144}
 @keyframes rollOpen{from{top:calc(50% + var(--start))}to{top:var(--end)}}
 @keyframes unrollPaper{from{clip-path:inset(calc(50% - 9px) 0)}to{clip-path:inset(0)}}
-@media(prefers-reduced-motion:reduce){.roller{animation:none;top:var(--end)}.weddingPaper{animation:none}}
+
 @media(max-height:625px){.weddingPaper p{margin:7px 0}.weddingPaper{padding-block:30px}}
 .lite .roller{top:var(--end)}
 .sealed :is(.weddingPaper,.roller){visibility:hidden;animation:none}
@@ -400,7 +400,7 @@ dialog.weddingScroll{width:min(96vw,500px);max-width:none;padding:45px 16px 22px
 .unsealed :is(.weddingPaper,.roller){animation-delay:.24s}
 @keyframes liftSeal{to{opacity:0;transform:translateY(-50%) scale(.86);visibility:hidden}}
 .lite .unsealed .sealedRoll{display:none}
-@media(prefers-reduced-motion:reduce){.unsealed .sealedRoll{display:none}}
+
 .starlight{position:fixed;inset:0 0 auto;height:30dvh;overflow:hidden;pointer-events:none;mask-image:linear-gradient(black 75%,transparent);z-index:-1}
 .starlight i{position:absolute;aspect-ratio:1;background:#fff8dc;box-shadow:0 0 5px #cfe6ff,0 0 9px #cfe6ff99;border-radius:50%;animation:starPulse 3s ease-in-out infinite alternate}
 .starlight i:nth-child(9n+1):after,.starlight i:nth-child(9n+1):before{content:"";position:absolute;inset:-3px 1px;background:linear-gradient(transparent,#fff8cc,transparent)}
@@ -409,7 +409,7 @@ dialog.weddingScroll{width:min(96vw,500px);max-width:none;padding:45px 16px 22px
 @keyframes starPulse{from{opacity:.22}to{opacity:.95}}
 .c3 .copy{isolation:isolate}
 @media(min-aspect-ratio:1/1){.starlight{height:23dvh}}
-@media(prefers-reduced-motion:reduce){.starlight i{animation:none;opacity:.72}}
+
 @font-face{font-family:Fraunces;src:url('/fraunces/files/fraunces-latin-900-normal.woff2')}
 @font-face{font-family:'Bodoni Moda';src:url('/bodoni-moda/files/bodoni-moda-latin-600-normal.woff2')}
 @font-face{font-family:Lobster;src:url('/lobster/files/lobster-latin-400-normal.woff2')}
@@ -430,7 +430,7 @@ dialog.vinyl{width:min(97vw,64dvh,540px);padding:46px 0 6px;border:none;backgrou
 .liner{font-size:.9em;line-height:1.55;letter-spacing:.02em}
 .liner div:first-child{font-size:.9em;margin-bottom:3px}
 .recordDress>span:first-child{display:block;letter-spacing:.18em;font-size:.76em;color:#873817}
-@media(prefers-reduced-motion:reduce){.platter::before{animation:none}}
+
 
 @font-face{font-family:Rye;src:url('/rye/files/rye-latin-400-normal.woff2')}
 dialog.fairDialog{background:none;border:0;padding:0;width:min(98vw,1000px,184dvh);height:min(96dvh,900px);max-height:96dvh;max-width:98vw;overflow:hidden}
@@ -451,7 +451,7 @@ dialog.fairDialog::backdrop{background:#180e06d9}
 @keyframes retractBox{0%,57%{opacity:1;transform:none}79%,100%{transform:translateY(-58%);opacity:0}}
 .lite .fairMachine{display:none}
 .lite .fairFeed,.lite .fairFeed svg{animation:none}
-@media(prefers-reduced-motion:reduce){.fairMachine{display:none}.fairFeed,.fairFeed svg{animation:none}}
+
 
 dialog.vrindavan{width:min(98vw,62dvh,620px);max-width:100vw;max-height:100dvh;background:none;border:none;padding:0;overflow:visible}
 .vrindavan::backdrop{background:#10261fee}
@@ -481,7 +481,7 @@ dialog.vrindavan{width:min(98vw,62dvh,620px);max-width:100vw;max-height:100dvh;b
 .haldiWords small{font:600 3.5cqw/1.8 'Cormorant Garamond',serif;color:#803b20;letter-spacing:.13em;margin-top:4cqw}
 .haldiWords div:last-child{max-width:47cqw;text-wrap:balance}
 .lite .mandir *{transition:none}
-@media(prefers-reduced-motion:reduce){.mandir *{transition:none}}
+
 
 /* Bring the record forward from the stage before the liner appears. */
 dialog.vinyl[open] .liner{animation:linerReveal .01s 2.84s step-end backwards}
@@ -489,7 +489,7 @@ dialog.vinyl[open]::backdrop{animation:dimStage 1.5s .88s ease both}
 @keyframes linerReveal{from{opacity:0}to{opacity:1}}
 @keyframes dimStage{from{background:transparent}to{background:#170706dc}}
 .lite dialog.vinyl[open] .platter,.lite dialog.vinyl[open] .liner,.lite dialog.vinyl[open]::backdrop{animation:none}
-@media(prefers-reduced-motion:reduce){dialog.vinyl[open] .platter,dialog.vinyl[open] .liner,dialog.vinyl[open]::backdrop{animation:none}}
+
 @media(max-height:430px){dialog.vinyl[open]{overflow:auto}}
 .stageVinyl{position:absolute;left:72%;bottom:79%;width:22%;aspect-ratio:1;pointer-events:none;color:#442110;font-family:Oswald,sans-serif;transform-origin:50% 100%;transform:perspective(650px) rotate(4deg) rotateY(-14deg) rotateX(-12deg)}
 .stageVinyl .platter{position:absolute;width:94%;left:3%;top:-36%;filter:drop-shadow(0 1px 3px #22040899)}
@@ -500,9 +500,10 @@ dialog.vinyl[open]::backdrop{animation:dimStage 1.5s .88s ease both}
 main:has(dialog.vinyl[open]) .stageVinyl:before{opacity:1;transition:opacity .35s}
 main:has(dialog.vinyl[open]) .albumJacket{filter:brightness(1.5);transition:filter .4s}
 
-@media(prefers-reduced-motion:no-preference){main:not(.lite) dialog.vinyl[open] .platter{visibility:hidden}}
-@media(prefers-reduced-motion:reduce){dialog.vinyl[open]::backdrop{background:#170706dc}}
-.sangeetSet{position:fixed;inset:0;z-index:3;pointer-events:none;opacity:var(--sleeve-alpha,0);transform-origin:50% 59.5%;transform:scale(var(--scene-scale,1))}
+main:not(.lite) dialog.vinyl[open] .platter{visibility:hidden}
+
+.sangeetWindow{position:fixed;inset:0;z-index:3;pointer-events:none;visibility:var(--set-visibility,hidden);clip-path:var(--portal-clip,none)}
+.sangeetSet{position:absolute;inset:0;z-index:3;pointer-events:none;opacity:var(--sleeve-alpha,0);transform-origin:50% 59.5%;transform:scale(var(--scene-scale,1))}
 .roseCounter,.djDesk{position:absolute;bottom:22%;filter:drop-shadow(0 4px 4px #1e0504bb)}
 .roseCounter{left:1%;width:min(31vw,51dvh);aspect-ratio:1.5;background:url('/counter.webp') center/100% 100%}
 .djDesk{right:2%;width:min(29vw,48dvh);aspect-ratio:2.24;transform:skewY(2deg)}
@@ -517,7 +518,7 @@ main:has(dialog.vinyl[open]) .albumJacket{filter:brightness(1.5);transition:filt
 @keyframes djNod{0%,100%{transform:rotate(-1deg)}50%{transform:translateY(1%) rotate(3deg)}}
 @keyframes djMix{0%,100%{transform:none}45%{transform:rotate(4deg)}}
 main:has(dialog[open]) .performer i{animation-play-state:paused}
-@media(prefers-reduced-motion:reduce){.performer i{animation:none!important}}
+
 @media(max-aspect-ratio:1){
 .roseCounter{width:min(43vw,26dvh);left:0;bottom:29%;aspect-ratio:1.35}
 .djDesk{width:min(41vw,25dvh);right:1%;bottom:30%;aspect-ratio:1.95}
@@ -546,7 +547,9 @@ main:has(dialog[open]) .performer i{animation-play-state:paused}
 @media(max-aspect-ratio:1){.goldMelody{height:79%;width:155%}.crystalWing i{height:9%}.crystalWing b{height:20%}}
 @media(max-height:650px) and (orientation:portrait){.goldMelody{height:58%}.crystalWing i{height:10%}}
 main:has(dialog[open]) .sangeetSet *,.lite .sangeetSet *{animation-play-state:paused!important}
-@media(prefers-reduced-motion:reduce){.sangeetSet *,.sangeetSet *:after{animation-play-state:paused!important}}
+
 .c3 header,.c3 footer{z-index:5}
 @media(min-aspect-ratio:1/1){.goldMelody{height:69%;width:185%}}
 @media(max-width:380px){.crystalWing.left{left:5%}.crystalWing.right{right:5%}}
+
+.projected .flat{transform:scale(var(--travel-scale,1));object-fit:cover}
