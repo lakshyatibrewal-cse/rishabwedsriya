@@ -10,7 +10,7 @@ export default async function handler(req, res) {
     typeof pair[1] !== 'string' || pair[1].length > 500
   )) return res.status(400).end()
   const data = new URLSearchParams(entries)
-  if (!data.get(fields[0])?.trim()) return res.status(400).end()
+  if (fields.some(field => !data.get(field)?.trim()) || !/^\d+$/.test(data.get(fields[2]))) return res.status(400).end()
   try {
     const result = await fetch(formUrl, { method: 'POST', body: data, signal: AbortSignal.timeout(10000) })
     const confirmed = result.ok && /Your response has been recorded/i.test(await result.text())

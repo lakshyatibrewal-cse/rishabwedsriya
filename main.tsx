@@ -72,12 +72,12 @@ function Reply(){
  <div className="rule">◆</div>
  <fieldset><legend>Guest information</legend>
  <label>Your name *<input name="entry.1593201429" autoComplete="name" required pattern=".*\S.*" /></label>
- <label>Phone number<input name="entry.1840693560" type="tel" autoComplete="tel"/></label>
- <label>Number of family members attending (including yourself)<input name="entry.1453319428" inputMode="numeric" pattern="[0-9]+" title="Enter a whole number, or 0 if nobody will attend."/></label>
+ <label>Phone number *<input required pattern=".*\S.*" name="entry.1840693560" type="tel" autoComplete="tel"/></label>
+ <label>Number of family members attending (including yourself) *<input required name="entry.1453319428" inputMode="numeric" pattern="[0-9]+" title="Enter a whole number, or 0 if nobody will attend."/></label>
  </fieldset>
- <fieldset><legend>Which events will you attend?</legend>
- <p>Select all that apply.</p>
- {options.map((title,j)=><label key={j} className="choice"><input type="checkbox" name="entry.1125689193" value={title} checked={chosen.includes(j)} onChange={e=>check(e.target.checked?(j===4?[4]:[...chosen.filter(k=>k!==4),j]):chosen.filter(k=>k!==j))}/>{j===4?title:names[j+2]+" — "+date(j+2)}</label>)}
+ <fieldset><legend>Which events will you attend? *</legend>
+ <p>Select at least one event.</p>
+ {options.map((title,j)=><label key={j} className="choice"><input type="checkbox" required={j===0 && chosen.length===0} name="entry.1125689193" value={title} checked={chosen.includes(j)} onChange={e=>check(e.target.checked?(j===4?[4]:[...chosen.filter(k=>k!==4),j]):chosen.filter(k=>k!==j))}/>{j===4?title:names[j+2]+" — "+date(j+2)}</label>)}
  </fieldset>
  <button type="submit" disabled={status==='sending'}>{status==='sending'?'Sending RSVP...':'Submit RSVP'}</button>
  {status==='error'&&<p role="alert">We couldn't confirm your RSVP. Please contact Pawan Agarwal at +91 93041 06385.</p>}
