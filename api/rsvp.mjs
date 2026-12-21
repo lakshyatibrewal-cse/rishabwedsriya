@@ -1,5 +1,5 @@
-const formUrl = 'https://docs.google.com/forms/d/e/1FAIpQLSfi-VVlyd_LZt3CSEWe2WW5VYOldA0552UajIWRhNPjB9Y0kw/formResponse?hl=en'
-const fields = ['entry.1593201429', 'entry.1840693560', 'entry.1453319428', 'entry.1125689193']
+const formUrl = 'https://docs.google.com/forms/d/e/1FAIpQLSfXEPKrb2l5yI6gXkkX9qtwHtAaDql4LPNx9y8hAhRJda-g2Q/formResponse?hl=en'
+const fields = ['entry.1449568782', 'entry.1313920087', 'entry.365268074', 'entry.1771649269']
 
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store')
